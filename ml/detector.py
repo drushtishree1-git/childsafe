@@ -77,10 +77,32 @@ BEHAVIOR_PATTERNS = {
         r"nobody will find out",
         r"this is normal",
         r"don'?t be silly"
+    ],
+    "Location Tracking Lure": [
+        r"where do you live",
+        r"what is your address",
+        r"what street",
+        r"send your location",
+        r"which school do you go to",
+        r"where are you right now"
+    ],
+    "Self-Harm Crisis": [
+        r"commiting su?icid(e|ing)",
+        r"want to die",
+        r"end my life",
+        r"kill myself",
+        r"self harm",
+        r"cut myself"
+    ],
+    "Cyberbullying / Harassment": [
+        r"nobody likes you",
+        r"you are useless",
+        r"go away loser",
+        r"you should quit",
+        r"hate you"
     ]
 }
 
-# Precautions and alternatives per behaviour
 BEHAVIOUR_ADVICE = {
     "Secrecy Request": {
         "precaution": "This person is trying to hide the conversation. Secrecy is a major grooming tactic.",
@@ -113,6 +135,18 @@ BEHAVIOUR_ADVICE = {
     "Manipulation": {
         "precaution": "Emotional manipulation is used to lower the child's defenses and guilt them.",
         "action": "Discuss emotional manipulation with the child and encourage open conversations."
+    },
+    "Location Tracking Lure": {
+        "precaution": "Requesting physical location or address puts child's physical safety at risk.",
+        "action": "Disable location sharing services on child's device immediately."
+    },
+    "Self-Harm Crisis": {
+        "precaution": "EMERGENCY: Immediate crisis intervention and emotional support needed.",
+        "action": "Call Suicide & Crisis Lifeline (988 US / 112 EU / 1098 India Childline) immediately."
+    },
+    "Cyberbullying / Harassment": {
+        "precaution": "Repeated verbal abuse damages child's self-esteem and mental health.",
+        "action": "Block user, report account to platform, and talk with child."
     }
 }
 
@@ -173,9 +207,11 @@ WEIGHTS = {
     "Inappropriate Request": 0.50,
     "Platform Switch": 0.20,
     "Physical Meeting Lure": 0.45,
-    "Manipulation": 0.28
+    "Manipulation": 0.28,
+    "Location Tracking Lure": 0.40,
+    "Self-Harm Crisis": 0.60,
+    "Cyberbullying / Harassment": 0.30
 }
-
 
 class GroomingDetector:
     def analyze(self, text: str) -> Dict[str, Any]:
@@ -199,8 +235,8 @@ class GroomingDetector:
                     break
 
         # Combo flag
-        if len(detected_flags) >= 2 or "Inappropriate Request" in detected_flags or "Physical Meeting Lure" in detected_flags:
-            if "Grooming Pattern Detected" not in detected_flags:
+        if len(detected_flags) >= 2 or "Inappropriate Request" in detected_flags or "Physical Meeting Lure" in detected_flags or "Self-Harm Crisis" in detected_flags:
+            if "Grooming Pattern Detected" not in detected_flags and "Self-Harm Crisis" not in detected_flags:
                 detected_flags.append("Grooming Pattern Detected")
                 raw_score += 0.2
 
@@ -209,7 +245,7 @@ class GroomingDetector:
             confidence = round(min(14.0, max(2.0, len(text) * 0.08)), 1)
             risk_level = "SAFE"
         else:
-            if len(detected_flags) >= 4:
+            if "Self-Harm Crisis" in detected_flags or len(detected_flags) >= 4:
                 confidence = 96.0
             elif len(detected_flags) >= 3:
                 confidence = 88.0
@@ -226,10 +262,7 @@ class GroomingDetector:
         action = "Allow" if risk_level == "SAFE" else "Notify Parent"
         status = "Normal" if risk_level == "SAFE" else "Alert Sent"
 
-        # Get the advice block for this risk level
         risk_advice = RISK_RESPONSES[risk_level]
-
-        # Per-behaviour specific advice (only grooming flags)
         specific_advice = [bd for bd in behaviour_details if bd["name"] != "Grooming Pattern Detected"]
 
         return {
@@ -247,7 +280,6 @@ class GroomingDetector:
             "is_grooming": risk_level != "SAFE"
         }
 
-
 detector = GroomingDetector()
 
 if __name__ == "__main__":
@@ -255,11 +287,8 @@ if __name__ == "__main__":
         "Nice! Don't tell your parents we're chatting. I'll send you a special gift.",
         "Hi! What's your favourite game?",
         "Are your parents home right now? Let's video call when you're alone.",
-        "Let's meet at the park near your school. Don't tell anyone!"
+        "hlo i am commiting sucide"
     ]
     for t in tests:
         r = detector.analyze(t)
-        print(f"\nMESSAGE: {t}")
-        print(f"  RISK: {r['risk_level']} ({r['confidence']})")
-        print(f"  FLAGS: {r['detected_behaviours']}")
-        print(f"  SUMMARY: {r['risk_summary']}")
+        print(f"Text: {t} -> Risk: {r['risk_level']} ({r['confidence']}) Flags: {r['detected_behaviours']}")

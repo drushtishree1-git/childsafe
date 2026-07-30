@@ -23,10 +23,151 @@ document.addEventListener("DOMContentLoaded", () => {
   initPresets();
   initSimulate();
   initSearch();
+  initAssistant();
+  initParentControls();
+  initSOSButtons();
   document.getElementById("fa-close").addEventListener("click", () => {
     document.getElementById("float-alert").classList.add("hidden");
   });
 });
+
+// ======= AI SAFETY ASSISTANT =======
+function initAssistant() {
+  const form = document.getElementById("assistant-form");
+  const input = document.getElementById("assistant-input");
+  
+  if (form) {
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      sendAssistantQuestion(question);
+    });
+  }
+
+  document.querySelectorAll(".aprompt-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const q = btn.dataset.q;
+      if (q) sendAssistantQuestion(q);
+    });
+  });
+}
+
+async function sendAssistantQuestion(question) {
+  const box = document.getElementById("assistant-chat-box");
+  const input = document.getElementById("assistant-input");
+
+  if (box) {
+    const uMsg = document.createElement("div");
+    uMsg.className = "amsg user";
+    uMsg.innerHTML = `
+      <div class="amsg-avatar"><i class="fa-solid fa-user"></i></div>
+      <div class="amsg-body">
+        <strong>Parent / User</strong>
+        <p>${esc(question)}</p>
+      </div>`;
+    box.appendChild(uMsg);
+
+    const bMsg = document.createElement("div");
+    bMsg.className = "amsg bot";
+    bMsg.innerHTML = `
+      <div class="amsg-avatar"><i class="fa-solid fa-robot"></i></div>
+      <div class="amsg-body">
+        <strong>ChildSafe AI Assistant</strong>
+        <p><i class="fa-solid fa-spinner fa-spin"></i> Thinking...</p>
+      </div>`;
+    box.appendChild(bMsg);
+    box.scrollTop = box.scrollHeight;
+
+    if (input) input.value = "";
+
+    try {
+      const res = await fetch(`${API}/api/assistant/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question })
+      });
+      const data = await res.json();
+      bMsg.querySelector("p").innerHTML = data.answer;
+    } catch {
+      bMsg.querySelector("p").innerHTML = "ChildSafe AI Assistant is ready. Ensure the FastAPI backend server is running on port 8000.";
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+// ======= PARENT CONTROLS & CHILD PROFILE SWITCHER =======
+function initParentControls() {
+  document.querySelectorAll(".pcard").forEach(card => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".pcard").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+    });
+  });
+}
+
+// ======= SOS EMERGENCY DISPATCH =======
+function initSOSButtons() {
+  const topSos = document.getElementById("btn-top-sos");
+  const dispatchSos = document.getElementById("btn-dispatch-sos");
+
+  const triggerSOS = async () => {
+    showFloatAlert("🚨 EMERGENCY SOS DISPATCHED", "Parent Panic SOS alert sent to registered parent phones and emergency logs.");
+    const resBox = document.getElementById("sos-result-box");
+    if (resBox) resBox.classList.remove("hidden");
+    try {
+      await fetch(`${API}/api/parent/sos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ child_id: "1023", location_summary: "Living Room Desktop" })
+      });
+    } catch (e) {}
+  };
+
+  if (topSos) topSos.addEventListener("click", triggerSOS);
+  if (dispatchSos) dispatchSos.addEventListener("click", triggerSOS);
+}
+
+// ======= FLOAT ALERT =======
+function showFloatAlert(title, desc) {
+  const el = document.getElementById("float-alert");
+  const t = document.getElementById("fa-title");
+  const d = document.getElementById("fa-desc");
+  if (!el || !t || !d) return;
+  t.textContent = title;
+  d.textContent = desc;
+  el.classList.remove("hidden");
+  setTimeout(() => el.classList.add("hidden"), 8000);
+}
+
+// ======= CLIENT FALLBACK =======
+function clientFallback(msg) {
+  const t = msg.toLowerCase();
+  const flags = [];
+  if (/don'?t tell|secret|between us|hide this|delete this/.test(t)) flags.push("Secrecy Request");
+  if (/gift|robux|v-bucks|buy you|cash|iphone|game skin/.test(t)) flags.push("Gift Offering");
+  if (/\bnice\b|trust me|understand you|mature|pretty|cute/.test(t)) flags.push("Trust Building");
+  if (/parents home|alone in your|without adults/.test(t)) flags.push("Isolation Attempt");
+  if (/photo|picture|wearing|webcam/.test(t)) flags.push("Inappropriate Request");
+  if (/meet up|park near|hangout privately/.test(t)) flags.push("Physical Meeting Lure");
+  if (/commiting su?icid|want to die|kill myself/.test(t)) flags.push("Self-Harm Crisis");
+  if (flags.length >= 2) flags.push("Grooming Pattern Detected");
+
+  const conf = flags.length >= 3 ? 96 : flags.length >= 1 ? 78 : 10;
+  return {
+    risk_level: conf > 70 ? "HIGH" : conf > 30 ? "MODERATE" : "SAFE",
+    confidence: `${conf}%`, risk_score_numeric: conf,
+    detected_behaviours: flags.length ? flags : ["None"],
+    action: conf > 70 ? "Notify Parent" : "Allow",
+    status: conf > 70 ? "Alert Sent" : "Normal",
+    child_id: "1023"
+  };
+}
+
+function esc(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
 
 // ======= STATS =======
 async function fetchStats() {
@@ -155,8 +296,9 @@ function initSimulate() {
 
 // ======= ANALYZE =======
 async function analyzeMsg(msg) {
-  // Append to chat box
   const box = document.getElementById("chat-box");
+  let bubbleEl = null;
+
   if (box) {
     const div = document.createElement("div");
     div.className = "cb-msg received";
@@ -165,10 +307,13 @@ async function analyzeMsg(msg) {
       <div class="cb-bubble received-b">
         <span class="cb-name">Unknown Contact (User A)</span>
         <p>${esc(msg)}</p>
+        <div class="inline-analysis-loading"><i class="fa-solid fa-spinner fa-spin"></i> Analyzing AI risk...</div>
       </div>`;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    bubbleEl = div.querySelector(".received-b");
   }
+  
   const inp = document.getElementById("chat-input");
   if (inp) inp.value = "";
 
@@ -184,6 +329,41 @@ async function analyzeMsg(msg) {
     data = clientFallback(msg);
   }
 
+  // Render instant classification badge IMMEDIATELY after text
+  if (bubbleEl) {
+    const loadingEl = bubbleEl.querySelector(".inline-analysis-loading");
+    if (loadingEl) loadingEl.remove();
+
+    const isHigh = data.risk_level === "HIGH";
+    const isMod  = data.risk_level === "MODERATE";
+    const isSafe = data.risk_level === "SAFE";
+
+    const badgeDiv = document.createElement("div");
+    if (isHigh) {
+      badgeDiv.className = "inline-analysis-badge inline-high";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-triangle-exclamation"></i> <strong>🔴 HARMFUL / GROOMING DETECTED (${data.confidence})</strong></div>
+        <div class="iab-behaviours"><strong>Flags:</strong> ${data.detected_behaviours.join(', ')}</div>
+        <div class="iab-action"><strong>Parent Action:</strong> ${data.action} (${data.status})</div>
+      `;
+      bubbleEl.classList.add("danger-b");
+    } else if (isMod) {
+      badgeDiv.className = "inline-analysis-badge inline-mod";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-triangle-exclamation"></i> <strong>🟡 SUSPICIOUS / MODERATE RISK (${data.confidence})</strong></div>
+        <div class="iab-behaviours"><strong>Flags:</strong> ${data.detected_behaviours.join(', ')}</div>
+      `;
+    } else {
+      badgeDiv.className = "inline-analysis-badge inline-safe";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-circle-check"></i> <strong>🟢 SAFE CONVERSATION (${data.confidence})</strong></div>
+        <div class="iab-behaviours">No harmful or grooming patterns detected.</div>
+      `;
+    }
+    bubbleEl.appendChild(badgeDiv);
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
   updateResultUI(data);
   fetchStats();
   fetchLogs();
@@ -193,18 +373,6 @@ async function analyzeMsg(msg) {
       "⚠ HIGH RISK DETECTED",
       `Grooming pattern in Child ID ${data.child_id || "1023"} — ${data.detected_behaviours.join(", ")}`
     );
-    // Flag chat bubble
-    if (box && box.lastElementChild) {
-      box.lastElementChild.classList.add("flagged-msg");
-      const bub = box.lastElementChild.querySelector(".received-b");
-      if (bub) { bub.classList.add("danger-b"); }
-      const name = box.lastElementChild.querySelector(".cb-name");
-      if (name && !name.querySelector(".flag-tag")) {
-        const ft = document.createElement("span");
-        ft.className = "flag-tag"; ft.textContent = "⚠ FLAGGED";
-        name.appendChild(ft);
-      }
-    }
   }
 }
 

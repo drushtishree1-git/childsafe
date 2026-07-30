@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChildSafe AI – Real-Time Grooming Detection Dashboard</title>
+  <title>ChildSafe AI – Real-Time Grooming Detection & Parent Control Dashboard</title>
   <meta name="description" content="ChildSafe is an AI-powered online grooming pattern detector that protects children in real-time using BERT NLP and behavioral analysis.">
   <link rel="stylesheet" href="styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,6 +22,8 @@
       <div class="nav-links">
         <a href="#" class="navlink active" data-section="dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
         <a href="#" class="navlink" data-section="analyze"><i class="fa-solid fa-magnifying-glass"></i> Analyze</a>
+        <a href="#" class="navlink" data-section="controls"><i class="fa-solid fa-sliders"></i> Parent Controls</a>
+        <a href="#" class="navlink" data-section="assistant"><i class="fa-solid fa-robot"></i> AI Assistant</a>
         <a href="#" class="navlink" data-section="alerts"><i class="fa-solid fa-bell"></i> Alerts <span class="nav-badge" id="nav-badge-count">18</span></a>
         <a href="#" class="navlink" data-section="reports"><i class="fa-solid fa-chart-bar"></i> Reports</a>
       </div>
@@ -31,7 +33,8 @@
         <span class="dot-pulse"></span>
         <span>BERT AI Engine — <strong>Active</strong></span>
       </div>
-      <div class="topnav-avatar"><i class="fa-solid fa-user-shield"></i></div>
+      <button class="sos-btn" id="btn-top-sos"><i class="fa-solid fa-bell-concierge"></i> SOS Emergency</button>
+      <div class="topnav-avatar" title="Parent Profile (Super Admin)"><i class="fa-solid fa-user-shield"></i></div>
     </div>
   </nav>
 
@@ -49,6 +52,7 @@
             <span class="htag"><i class="fa-solid fa-brain"></i> BERT NLP Model</span>
             <span class="htag"><i class="fa-solid fa-bolt"></i> Real-Time Analysis</span>
             <span class="htag"><i class="fa-solid fa-globe"></i> Chrome Extension Active</span>
+            <span class="htag"><i class="fa-solid fa-child"></i> 3 Children Monitored</span>
           </div>
         </div>
         <div class="hero-shield">
@@ -66,7 +70,7 @@
       <!-- KPI Cards -->
       <div class="kpi-grid">
         <div class="kpi-card teal">
-          <div class="kpi-icon"><i class="fa-solid fa-messages"></i></div>
+          <div class="kpi-icon"><i class="fa-solid fa-comments"></i></div>
           <div class="kpi-info">
             <p>Total Chats Analysed</p>
             <h2 id="k-total">320</h2>
@@ -238,7 +242,7 @@
           </div>
           <div class="pb-item">
             <div class="pb-label"><i class="fa-solid fa-location-dot"></i> Physical Meeting Lure</div>
-          <div class="pb-track"><div class="pb-fill" style="width:22%; background: linear-gradient(90deg, #ff4646, #ff0000);">22%</div></div>
+            <div class="pb-track"><div class="pb-fill" style="width:22%; background: linear-gradient(90deg, #ff4646, #ff0000);">22%</div></div>
           </div>
         </div>
       </div>
@@ -279,6 +283,11 @@
               <div class="cb-bubble received-b danger-b">
                 <span class="cb-name">Unknown Contact (User A) <span class="flag-tag">⚠ FLAGGED</span></span>
                 <p>Nice! Don't tell your parents we're chatting. I'll send you a special gift.</p>
+                <div class="inline-analysis-badge inline-high">
+                  <div class="iab-head"><i class="fa-solid fa-triangle-exclamation"></i> <strong>🔴 HARMFUL / GROOMING DETECTED (96%)</strong></div>
+                  <div class="iab-behaviours"><strong>Flags:</strong> Trust Building, Secrecy Request, Gift Offering, Grooming Pattern Detected</div>
+                  <div class="iab-action"><strong>Parent Action:</strong> Notify Parent (Alert Sent)</div>
+                </div>
               </div>
             </div>
           </div>
@@ -296,15 +305,243 @@
         </div>
 
         <!-- AI Result Panel -->
-
-          <!-- Quick Simulate -->
-          <div class="panel sim-panel">
-            <div class="panel-head"><h3><i class="fa-solid fa-flask"></i> Quick Simulation</h3></div>
-            <div class="sim-btns">
-              <button class="sim-btn red-sim" id="btn-sim-grm">Simulate Grooming Alert</button>
-              <button class="sim-btn green-sim" id="btn-sim-safe">Simulate Safe Chat</button>
+        <div class="panel result-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-robot"></i> AI Classification Result</h3>
+            <span class="pill red-pill" id="res-badge">BERT Powered</span>
+          </div>
+          <!-- Score Ring -->
+          <div class="score-ring-wrap">
+            <div class="score-ring-outer" id="score-ring-outer">
+              <svg class="score-ring-svg" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1a2235" stroke-width="10"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#ff4646" stroke-width="10"
+                  stroke-dasharray="314" stroke-dashoffset="12" stroke-linecap="round"
+                  transform="rotate(-90 60 60)" id="score-circle"/>
+              </svg>
+              <div class="score-ring-inner">
+                <span id="res-score">96%</span>
+                <small>Confidence</small>
+              </div>
+            </div>
+            <div class="risk-label-block">
+              <div class="risk-label-tag high-tag" id="res-risk-tag"><i class="fa-solid fa-circle-exclamation"></i> HIGH RISK</div>
+              <p class="risk-desc" id="res-risk-desc">Grooming pattern detected. Parent notified.</p>
             </div>
           </div>
+          <!-- Risk Summary Banner -->
+          <div class="risk-summary-box" id="res-summary-box">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <p id="res-summary-text">This conversation contains multiple grooming indicators. Immediate parental action is required.</p>
+          </div>
+          <!-- Behaviour Chips -->
+          <div class="chip-section">
+            <p class="chip-title"><i class="fa-solid fa-flag"></i> Detected Behavioural Patterns:</p>
+            <div class="chips" id="res-chips">
+              <div class="chip chip-red"><i class="fa-solid fa-check"></i> Trust Building</div>
+              <div class="chip chip-red"><i class="fa-solid fa-check"></i> Secrecy Request</div>
+              <div class="chip chip-red"><i class="fa-solid fa-check"></i> Gift Offering</div>
+              <div class="chip chip-glow"><i class="fa-solid fa-shield-virus"></i> Grooming Pattern Detected</div>
+            </div>
+          </div>
+          <!-- Per-Behaviour Detailed Advice -->
+          <div class="behaviour-advice-list">
+            <p class="chip-title"><i class="fa-solid fa-microscope"></i> Per-Behaviour Analysis:</p>
+            <div id="advice-items">
+              <div class="adv-item">
+                <div class="adv-name"><i class="fa-solid fa-user-secret"></i> Secrecy Request</div>
+                <div class="adv-detail"><span class="adv-warn">Risk:</span> Trying to hide conversation — a major grooming tactic.</div>
+                <div class="adv-detail"><span class="adv-act">Action:</span> Screenshot conversation as evidence immediately.</div>
+              </div>
+            </div>
+          </div>
+          <!-- Action Card -->
+          <div class="action-card">
+            <div class="ac-row"><i class="fa-solid fa-child-reaching"></i><span>Child ID:</span><strong id="res-child-id">1023</strong></div>
+            <div class="ac-row"><i class="fa-solid fa-bolt"></i><span>Action:</span><strong id="res-action" class="orange-text">Notify Parent</strong></div>
+            <div class="ac-row"><i class="fa-solid fa-circle-check"></i><span>Status:</span><strong id="res-status" class="red-text">Alert Sent</strong></div>
+          </div>
+        </div>
+
+        <!-- Precautions & Alternatives Column -->
+        <div class="adv-col">
+          <!-- Precautions Panel -->
+          <div class="panel precautions-panel">
+            <div class="panel-head">
+              <h3><i class="fa-solid fa-shield-exclamation"></i> Precautions</h3>
+              <span class="pill red-pill" id="prec-badge">Immediate Steps</span>
+            </div>
+            <ul class="adv-list" id="prec-list">
+              <li><i class="fa-solid fa-circle-dot"></i> Block this contact on all platforms immediately.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Screenshot all messages as evidence before blocking.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Report to the platform's Trust &amp; Safety team.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> File a report with local cybercrime or child protection police.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Speak calmly with the child — avoid making them feel guilty.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Consider professional counselling if the child has been manipulated.</li>
+            </ul>
+          </div>
+          <!-- Alternatives Panel -->
+          <div class="panel alternatives-panel">
+            <div class="panel-head">
+              <h3><i class="fa-solid fa-lightbulb"></i> Recommended Alternatives</h3>
+              <span class="pill teal-pill" id="alt-badge">Safety Steps</span>
+            </div>
+            <ul class="adv-list alt-list" id="alt-list">
+              <li><i class="fa-solid fa-circle-dot"></i> Use family-safe monitored messaging apps (e.g. Google Family Link).</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Set up parental controls on all devices and browsers.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Schedule weekly digital safety check-ins with the child.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Enrol the child in an online safety awareness programme.</li>
+              <li><i class="fa-solid fa-circle-dot"></i> Build an open-door policy so the child feels safe reporting anything.</li>
+            </ul>
+          </div>
+          <!-- Safety Resources -->
+          <div class="panel resources-panel">
+            <div class="panel-head"><h3><i class="fa-solid fa-book-open"></i> Safety Resources</h3></div>
+            <div class="resource-links">
+              <a class="res-link" href="https://www.childline.org.uk" target="_blank"><i class="fa-solid fa-phone"></i> Childline UK</a>
+              <a class="res-link" href="https://www.ncmec.org" target="_blank"><i class="fa-solid fa-child"></i> NCMEC (US)</a>
+              <a class="res-link" href="https://www.internetmatters.org" target="_blank"><i class="fa-solid fa-globe"></i> Internet Matters</a>
+              <a class="res-link" href="https://cybercrime.gov.in" target="_blank"><i class="fa-solid fa-shield-halved"></i> Cyber Crime India</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PARENT CONTROLS SECTION ===== -->
+    <section class="section hidden" id="sec-controls">
+      <div class="controls-grid">
+        <!-- Child Profile Switcher -->
+        <div class="panel profile-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-users"></i> Monitored Child Profiles</h3>
+            <span class="pill teal-pill">3 Active Profiles</span>
+          </div>
+          <div class="profile-cards">
+            <div class="pcard active" id="pcard-1023">
+              <div class="pcard-avatar"><i class="fa-solid fa-child-reaching"></i></div>
+              <div class="pcard-info">
+                <h4>Alex (Child ID: 1023)</h4>
+                <p>12 Years Old • Windows Desktop</p>
+                <span class="pbadge pbadge-alert">1 Active Alert</span>
+              </div>
+            </div>
+            <div class="pcard" id="pcard-1024">
+              <div class="pcard-avatar"><i class="fa-solid fa-child"></i></div>
+              <div class="pcard-info">
+                <h4>Sarah (Child ID: 1024)</h4>
+                <p>10 Years Old • Android Tablet</p>
+                <span class="pbadge pbadge-safe">All Clear</span>
+              </div>
+            </div>
+            <div class="pcard" id="pcard-1025">
+              <div class="pcard-avatar"><i class="fa-solid fa-baby"></i></div>
+              <div class="pcard-info">
+                <h4>Leo (Child ID: 1025)</h4>
+                <p>8 Years Old • Chromebook</p>
+                <span class="pbadge pbadge-safe">All Clear</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Device Protection Toggles -->
+        <div class="panel toggles-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-toggle-on"></i> Real-Time Protection Toggles</h3>
+            <span class="pill green-pill">Active Shield</span>
+          </div>
+          <div class="toggle-list">
+            <div class="toggle-item">
+              <div class="toggle-info">
+                <strong><i class="fa-solid fa-shield-cat"></i> Real-Time Web Chat Monitor</strong>
+                <p>Scans browser chats instantly via Chrome Extension</p>
+              </div>
+              <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <div class="toggle-info">
+                <strong><i class="fa-solid fa-user-lock"></i> Block Unknown Contact DMs</strong>
+                <p>Automatically blocks private messages from unverified strangers</p>
+              </div>
+              <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <div class="toggle-info">
+                <strong><i class="fa-solid fa-video-slash"></i> Restrict Webcam / Camera Access</strong>
+                <p>Requires parent PIN approval before webcam turns on in browser</p>
+              </div>
+              <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <div class="toggle-info">
+                <strong><i class="fa-solid fa-magnifying-glass-shield"></i> Enforce SafeSearch & Web Filter</strong>
+                <p>Filters adult content and suspicious grooming domains</p>
+              </div>
+              <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <div class="toggle-info">
+                <strong><i class="fa-solid fa-clock"></i> Night Screen Time Lockdown (8:00 PM)</strong>
+                <p>Restricts social & messaging apps after 8:00 PM daily</p>
+              </div>
+              <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parent Panic SOS Emergency Panel -->
+        <div class="panel sos-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-triangle-exclamation"></i> Emergency Parent SOS Dispatch</h3>
+            <span class="pill red-pill">Emergency Mode</span>
+          </div>
+          <div class="sos-box">
+            <p>If you suspect your child is in immediate danger or being coerced into a physical meeting, click the SOS button to dispatch an instant alert to parent phones and log emergency evidence.</p>
+            <button class="sos-trigger-btn" id="btn-dispatch-sos">
+              <i class="fa-solid fa-bell-concierge"></i> DISPATCH PARENT EMERGENCY SOS
+            </button>
+            <div class="sos-result hidden" id="sos-result-box">
+              <i class="fa-solid fa-circle-check"></i> <span id="sos-msg-text">🚨 Parent Emergency SOS Sent! SMS and alert dispatched to registered parent phone numbers.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== AI ASSISTANT SECTION ===== -->
+    <section class="section hidden" id="sec-assistant">
+      <div class="assistant-wrapper">
+        <div class="panel assistant-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-robot"></i> ChildSafe AI Safety Assistant</h3>
+            <span class="pill teal-pill">24/7 Expert Safety Guidance</span>
+          </div>
+          
+          <div class="assistant-prompts">
+            <span class="prompt-label">Quick Questions:</span>
+            <button class="aprompt-btn" data-q="Explain Secrecy Request risk in detail">🤫 What is Secrecy Request?</button>
+            <button class="aprompt-btn" data-q="What should I do if a stranger offers my child Robux?">🎁 Stranger offered Robux?</button>
+            <button class="aprompt-btn" data-q="Is Roblox safe for a 10 year old child?">🎮 Is Roblox safe?</button>
+            <button class="aprompt-btn" data-q="What to do if someone asks for child location or address?">📍 Stranger asked for address?</button>
+          </div>
+
+          <div class="assistant-chat-box" id="assistant-chat-box">
+            <div class="amsg bot">
+              <div class="amsg-avatar"><i class="fa-solid fa-robot"></i></div>
+              <div class="amsg-body">
+                <strong>ChildSafe AI Safety Assistant</strong>
+                <p>Hello! I am your AI Child Safety Assistant. Ask me anything about online grooming tactics, digital safety rules, or steps to protect your child.</p>
+              </div>
+            </div>
+          </div>
+
+          <form class="assistant-input-form" id="assistant-form">
+            <input type="text" id="assistant-input" placeholder="Ask a question (e.g. How to discuss online secrecy with my child?)..." required />
+            <button type="submit" class="analyze-btn" id="btn-assistant-send">
+              <i class="fa-solid fa-paper-plane"></i> Ask AI
+            </button>
+          </form>
         </div>
       </div>
     </section>
@@ -367,10 +604,10 @@
             <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Platform Switching</div>
             <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Physical Meeting Lure</div>
             <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Escalation Patterns</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Self-Harm Crisis Helpline</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Location Request Lure</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Cyberbullying Detection</div>
             <div class="cov-item future"><i class="fa-solid fa-clock"></i> Voice Analysis (Future)</div>
-            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Image Monitoring (Future)</div>
-            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Multi-Language (Future)</div>
-            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Mobile App (Future)</div>
           </div>
         </div>
         <div class="panel">

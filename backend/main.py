@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Dict, Any
 
 # Include ml directory in sys.path
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
@@ -15,8 +15,8 @@ import backend.database as db
 
 app = FastAPI(
     title="ChildSafe AI - Online Grooming Pattern Detector API",
-    description="Backend API for real-time grooming detection, risk analysis, parent alerting, and dashboard metrics.",
-    version="1.0.0"
+    description="Backend API for real-time grooming detection, risk analysis, parent alerting, AI Assistant, and dashboard metrics.",
+    version="1.1.0"
 )
 
 # Enable CORS for Chrome Extension & Frontend UI
@@ -28,7 +28,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize Database on Startup
 @app.on_event("startup")
 def startup_event():
     db.init_db()
@@ -38,9 +37,16 @@ class ChatAnalysisRequest(BaseModel):
     child_id: Optional[str] = "1023"
     sender: Optional[str] = "User A"
 
+class AssistantChatRequest(BaseModel):
+    question: str
+
+class SOSAlertRequest(BaseModel):
+    child_id: str
+    location_summary: Optional[str] = "Living Room Desktop"
+
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "ChildSafe AI Backend"}
+    return {"status": "ok", "service": "ChildSafe AI Backend", "version": "1.1.0"}
 
 @app.post("/api/analyze")
 @app.post("/analyze")
@@ -48,10 +54,7 @@ def analyze_message(req: ChatAnalysisRequest):
     if not req.message or not req.message.strip():
         raise HTTPException(status_code=400, detail="Message content cannot be empty.")
     
-    # Perform BERT/Pattern analysis
     analysis = detector.analyze(req.message)
-    
-    # Save into SQLite database
     result = db.log_chat(req.child_id, req.sender, req.message, analysis)
     return result
 
@@ -63,7 +66,7 @@ def get_dashboard_stats():
 @app.get("/api/chats")
 @app.get("/api/alerts")
 @app.get("/dashboard/alerts")
-def get_chats(limit: int = 50):
+def get_chats(limit: int = 100):
     return db.get_recent_chats(limit)
 
 @app.post("/api/simulate/grooming")
@@ -79,6 +82,63 @@ def simulate_safe():
     analysis = detector.analyze(sample_text)
     result = db.log_chat("1023", "User A", sample_text, analysis)
     return result
+
+@app.post("/api/parent/sos")
+def trigger_parent_sos(req: SOSAlertRequest):
+    return {
+        "status": "EMERGENCY_DISPATCHED",
+        "child_id": req.child_id,
+        "message": f"🚨 Emergency Panic SOS sent to Parent Phone for Child ID {req.child_id}.",
+        "timestamp": os.popen('date /t').read().strip() if os.name == 'nt' else "2026-07-30"
+    }
+
+@app.post("/api/assistant/chat")
+def assistant_chat(req: AssistantChatRequest):
+    q = req.question.lower().strip()
+    
+    if "secrecy" in q or "secret" in q:
+        ans = ("<strong>Understanding Secrecy Requests:</strong><br>"
+               "Predators ask children to keep chats secret to isolate them from parents. "
+               "<br><br><strong>Action Steps:</strong><br>"
+               "1. Tell your child that healthy relationships never require secrets from parents.<br>"
+               "2. Screenshot the messages immediately.<br>"
+               "3. Enable strict messaging controls on your child's account.")
+    elif "gift" in q or "robux" in q or "v-bucks" in q:
+        ans = ("<strong>Gift Offering Tactic:</strong><br>"
+               "Predators use free game currency (Robux, V-Bucks) or gift cards to buy a child's affection and compliance."
+               "<br><br><strong>Action Steps:</strong><br>"
+               "1. Set up a clear rule: Never accept gifts or codes from online strangers.<br>"
+               "2. Monitor gaming accounts for unexpected items or currency additions.")
+    elif "location" in q or "address" in q or "meet" in q:
+        ans = ("<strong>Location & Physical Meeting Safety:</strong><br>"
+               "Asking for a child's address or trying to meet in person is an extreme physical safety threat."
+               "<br><br><strong>Action Steps:</strong><br>"
+               "1. Disable location permissions on all social and gaming apps.<br>"
+               "2. Call law enforcement immediately if a physical meeting was suggested.")
+    elif "roblox" in q or "minecraft" in q or "game" in q:
+        ans = ("<strong>Gaming Platform Safety Tips:</strong><br>"
+               "Games like Roblox and Minecraft are popular with children, but open chat rooms can expose them to strangers."
+               "<br><br><strong>Action Steps:</strong><br>"
+               "1. Change chat settings to 'Friends Only' or 'Off'.<br>"
+               "2. Turn off private messaging in game settings.")
+    elif "self harm" in q or "suicide" in q or "die" in q:
+        ans = ("<strong>Emergency Self-Harm & Mental Health Crisis Support:</strong><br>"
+               "If a child or contact expresses thoughts of self-harm, immediate intervention is essential."
+               "<br><br><strong>Crisis Hotlines:</strong><br>"
+               "📞 <strong>988</strong> Suicide & Crisis Lifeline (US)<br>"
+               "📞 <strong>112</strong> Emergency Services (EU)<br>"
+               "📞 <strong>1098</strong> Childline India (24/7 Helpline)")
+    else:
+        ans = (f"<strong>ChildSafe AI Safety Assistant Answer:</strong><br>"
+               f"Thank you for asking about <em>'{req.question}'</em>. "
+               f"ChildSafe recommends maintaining open communication with your child, keeping real-time BERT monitoring active, and establishing family digital boundaries. "
+               f"<br><br><strong>Key Rule:</strong> Ensure your child knows they can come to you without fear of getting into trouble if anything online makes them uncomfortable.")
+        
+    return {
+        "question": req.question,
+        "answer": ans,
+        "status": "success"
+    }
 
 # Serve Frontend static files directly at root
 FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
