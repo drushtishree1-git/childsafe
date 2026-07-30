@@ -19,6 +19,7 @@ document.querySelectorAll(".navlink").forEach(link => {
 // ======= ON LOAD =======
 document.addEventListener("DOMContentLoaded", () => {
   fetchStats();
+  fetchLogs();
   initPresets();
   initSimulate();
   initSearch();
@@ -142,11 +143,13 @@ function initSimulate() {
   if (simG) simG.addEventListener("click", async () => {
     await fetch(`${API}/api/simulate/grooming`, { method: "POST" });
     fetchStats();
+    fetchLogs();
     showFloatAlert("⚠ HIGH RISK DETECTED", "Grooming pattern identified – parent notified via dashboard.");
   });
   if (simS) simS.addEventListener("click", async () => {
     await fetch(`${API}/api/simulate/safe`, { method: "POST" });
     fetchStats();
+    fetchLogs();
   });
 }
 
@@ -183,6 +186,7 @@ async function analyzeMsg(msg) {
 
   updateResultUI(data);
   fetchStats();
+  fetchLogs();
 
   if (data.risk_level === "HIGH") {
     showFloatAlert(
