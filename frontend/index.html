@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChildSafe AI – Real-Time Grooming Detection Dashboard</title>
+  <meta name="description" content="ChildSafe is an AI-powered online grooming pattern detector that protects children in real-time using BERT NLP and behavioral analysis.">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+  <!-- Top Navbar -->
+  <nav class="topnav">
+    <div class="topnav-left">
+      <div class="logo-wrap">
+        <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <span class="logo-text">Child<span>Safe</span>.AI</span>
+      </div>
+      <div class="nav-links">
+        <a href="#" class="navlink active" data-section="dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <a href="#" class="navlink" data-section="analyze"><i class="fa-solid fa-magnifying-glass"></i> Analyze</a>
+        <a href="#" class="navlink" data-section="alerts"><i class="fa-solid fa-bell"></i> Alerts <span class="nav-badge" id="nav-badge-count">18</span></a>
+        <a href="#" class="navlink" data-section="reports"><i class="fa-solid fa-chart-bar"></i> Reports</a>
+      </div>
+    </div>
+    <div class="topnav-right">
+      <div class="ai-status">
+        <span class="dot-pulse"></span>
+        <span>BERT AI Engine — <strong>Active</strong></span>
+      </div>
+      <div class="topnav-avatar"><i class="fa-solid fa-user-shield"></i></div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+
+    <!-- ===== DASHBOARD SECTION ===== -->
+    <section class="section" id="sec-dashboard">
+
+      <!-- Hero Banner -->
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h1>Child Safety Monitor</h1>
+          <p>Real-time AI-powered online grooming & behavioural pattern detection system</p>
+          <div class="hero-tags">
+            <span class="htag"><i class="fa-solid fa-brain"></i> BERT NLP Model</span>
+            <span class="htag"><i class="fa-solid fa-bolt"></i> Real-Time Analysis</span>
+            <span class="htag"><i class="fa-solid fa-globe"></i> Chrome Extension Active</span>
+          </div>
+        </div>
+        <div class="hero-shield">
+          <div class="shield-anim">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div class="shield-rings">
+              <div class="ring r1"></div>
+              <div class="ring r2"></div>
+              <div class="ring r3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card teal">
+          <div class="kpi-icon"><i class="fa-solid fa-messages"></i></div>
+          <div class="kpi-info">
+            <p>Total Chats Analysed</p>
+            <h2 id="k-total">320</h2>
+            <span><i class="fa-solid fa-arrow-trend-up"></i> +12 today</span>
+          </div>
+          <svg class="kpi-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <polyline points="0,25 15,20 30,22 45,15 60,18 75,10 100,5" fill="none" stroke="rgba(0,255,200,0.5)" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="kpi-info">
+            <p>Safe Conversations</p>
+            <h2 id="k-safe">302</h2>
+            <span><i class="fa-solid fa-shield-check"></i> 94.4% safe rate</span>
+          </div>
+          <svg class="kpi-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <polyline points="0,28 20,24 40,20 60,16 80,10 100,6" fill="none" stroke="rgba(0,230,120,0.5)" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div class="kpi-info">
+            <p>Suspicious Detected</p>
+            <h2 id="k-suspicious">18</h2>
+            <span><i class="fa-solid fa-bell"></i> Parent notified</span>
+          </div>
+          <svg class="kpi-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <polyline points="0,20 15,25 30,18 45,26 60,15 75,22 100,10" fill="none" stroke="rgba(255,140,0,0.5)" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-icon"><i class="fa-solid fa-siren-on"></i></div>
+          <div class="kpi-info">
+            <p>Latest Alert</p>
+            <h2 id="k-child">1023</h2>
+            <span id="k-action"><i class="fa-solid fa-paper-plane"></i> Alert Sent</span>
+          </div>
+          <svg class="kpi-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none">
+            <polyline points="0,28 20,25 40,28 55,15 70,22 85,8 100,5" fill="none" stroke="rgba(255,70,70,0.5)" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Middle Grid: Chart + Threat Indicator -->
+      <div class="mid-grid">
+        <!-- Risk Donut Chart -->
+        <div class="panel chart-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-chart-pie"></i> Risk Distribution</h3>
+            <span class="pill teal-pill">Live</span>
+          </div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 140 140">
+              <circle cx="70" cy="70" r="55" fill="none" stroke="#1a2235" stroke-width="22"/>
+              <circle cx="70" cy="70" r="55" fill="none" stroke="#00e676" stroke-width="22"
+                stroke-dasharray="216 129" stroke-dashoffset="0" stroke-linecap="round"/>
+              <circle cx="70" cy="70" r="55" fill="none" stroke="#ff8c00" stroke-width="22"
+                stroke-dasharray="30 315" stroke-dashoffset="-216" stroke-linecap="round" id="donut-suspicious"/>
+              <circle cx="70" cy="70" r="55" fill="none" stroke="#ff4646" stroke-width="22"
+                stroke-dasharray="8 337" stroke-dashoffset="-246" stroke-linecap="round"/>
+              <text x="70" y="65" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">94%</text>
+              <text x="70" y="82" text-anchor="middle" fill="#8899bb" font-size="8">Safe Rate</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="leg-item"><span class="leg-dot green-d"></span> Safe (302)</div>
+              <div class="leg-item"><span class="leg-dot orange-d"></span> Moderate (10)</div>
+              <div class="leg-item"><span class="leg-dot red-d"></span> High Risk (8)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Threat Level Gauge -->
+        <div class="panel threat-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-gauge-simple-high"></i> Current Threat Level</h3>
+            <span class="pill orange-pill">Elevated</span>
+          </div>
+          <div class="gauge-container">
+            <div class="arc-gauge">
+              <svg viewBox="0 0 200 120" class="arc-svg">
+                <path d="M20,110 A90,90 0 0,1 180,110" fill="none" stroke="#1a2235" stroke-width="18" stroke-linecap="round"/>
+                <path d="M20,110 A90,90 0 0,1 180,110" fill="none" stroke="url(#arcGrad)" stroke-width="18" stroke-linecap="round"
+                  stroke-dasharray="283" stroke-dashoffset="70" id="arc-fill"/>
+                <defs>
+                  <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00e676"/>
+                    <stop offset="50%" stop-color="#ff8c00"/>
+                    <stop offset="100%" stop-color="#ff4646"/>
+                  </linearGradient>
+                </defs>
+                <text x="100" y="95" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" id="arc-val">56%</text>
+                <text x="100" y="112" text-anchor="middle" fill="#8899bb" font-size="8">Threat Confidence</text>
+              </svg>
+            </div>
+            <div class="gauge-labels">
+              <div class="glabel safe-l"><i class="fa-solid fa-face-smile"></i> Low</div>
+              <div class="glabel mid-l"><i class="fa-solid fa-face-meh"></i> Moderate</div>
+              <div class="glabel high-l"><i class="fa-solid fa-face-angry"></i> High</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Trend Bars -->
+        <div class="panel trend-panel">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-chart-column"></i> Weekly Threat Activity</h3>
+            <span class="pill gray-pill">Last 7 Days</span>
+          </div>
+          <div class="bar-chart">
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:30%; background: var(--teal);"></div></div>
+              <div class="bar-label">Mon</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:55%; background: var(--teal);"></div></div>
+              <div class="bar-label">Tue</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:40%; background: var(--teal);"></div></div>
+              <div class="bar-label">Wed</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:75%; background: var(--orange); box-shadow: 0 0 10px rgba(255,140,0,0.5);"></div></div>
+              <div class="bar-label">Thu</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:60%; background: var(--teal);"></div></div>
+              <div class="bar-label">Fri</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:90%; background: var(--red); box-shadow: 0 0 10px rgba(255,70,70,0.6);"></div></div>
+              <div class="bar-label">Sat</div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-col"><div class="bar-fill" style="height:45%; background: var(--teal);"></div></div>
+              <div class="bar-label">Sun</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Behaviour Frequency Bars -->
+      <div class="panel patterns-panel">
+        <div class="panel-head">
+          <h3><i class="fa-solid fa-radar"></i> Detected Behaviour Frequency</h3>
+          <span class="pill teal-pill">Pattern Analysis</span>
+        </div>
+        <div class="pattern-bars">
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-user-secret"></i> Secrecy Requests</div>
+            <div class="pb-track"><div class="pb-fill" style="width:78%; background: linear-gradient(90deg, #ff4646, #ff8c00);">78%</div></div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-gift"></i> Gift Offering / Luring</div>
+            <div class="pb-track"><div class="pb-fill" style="width:65%; background: linear-gradient(90deg, #ff8c00, #ffcc00);">65%</div></div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-handshake"></i> Trust Building</div>
+            <div class="pb-track"><div class="pb-fill" style="width:52%; background: linear-gradient(90deg, #00b4d8, #00e676);">52%</div></div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-house-lock"></i> Isolation Attempts</div>
+            <div class="pb-track"><div class="pb-fill" style="width:44%; background: linear-gradient(90deg, #8b5cf6, #00b4d8);">44%</div></div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-camera"></i> Inappropriate Requests</div>
+            <div class="pb-track"><div class="pb-fill" style="width:35%; background: linear-gradient(90deg, #ff4646, #8b5cf6);">35%</div></div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-label"><i class="fa-solid fa-location-dot"></i> Physical Meeting Lure</div>
+          <div class="pb-track"><div class="pb-fill" style="width:22%; background: linear-gradient(90deg, #ff4646, #ff0000);">22%</div></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===== ANALYZE SECTION ===== -->
+    <section class="section hidden" id="sec-analyze">
+      <div class="analyze-grid-3col">
+        <!-- Chat Simulator -->
+        <div class="panel chat-panel-big">
+          <div class="panel-head">
+            <h3><i class="fa-solid fa-comment-dots"></i> Live Chat Analyzer</h3>
+            <div class="preset-row">
+              <button class="pbtn red-btn" id="preset-hi">🚨 High Risk</button>
+              <button class="pbtn green-btn" id="preset-safe">✅ Safe Chat</button>
+              <button class="pbtn orange-btn" id="preset-sec">⚠️ Secrecy</button>
+              <button class="pbtn purple-btn" id="preset-iso">🏠 Isolation</button>
+            </div>
+          </div>
+          <div class="chat-box" id="chat-box">
+            <div class="cb-msg received">
+              <div class="cb-avatar received-av"><i class="fa-solid fa-user-xmark"></i></div>
+              <div class="cb-bubble received-b">
+                <span class="cb-name">Unknown Contact (User A)</span>
+                <p>Hi! What's your favourite game?</p>
+              </div>
+            </div>
+            <div class="cb-msg sent">
+              <div class="cb-bubble sent-b">
+                <span class="cb-name">Child (ID: 1023)</span>
+                <p>Minecraft.</p>
+              </div>
+              <div class="cb-avatar sent-av"><i class="fa-solid fa-child"></i></div>
+            </div>
+            <div class="cb-msg received flagged-msg" id="demo-msg">
+              <div class="cb-avatar received-av danger-av"><i class="fa-solid fa-user-xmark"></i></div>
+              <div class="cb-bubble received-b danger-b">
+                <span class="cb-name">Unknown Contact (User A) <span class="flag-tag">⚠ FLAGGED</span></span>
+                <p>Nice! Don't tell your parents we're chatting. I'll send you a special gift.</p>
+              </div>
+            </div>
+          </div>
+          <form class="chat-form" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Type a message to analyze in real-time..." required />
+            <button type="submit" class="analyze-btn" id="btn-analyze">
+              <i class="fa-solid fa-wand-sparkles"></i> Analyze
+            </button>
+          </form>
+          <!-- Simulate buttons inside chat panel -->
+          <div class="sim-btns" style="margin-top:10px;">
+            <button class="sim-btn red-sim" id="btn-sim-grm"><i class="fa-solid fa-triangle-exclamation"></i> Simulate Grooming Alert</button>
+            <button class="sim-btn green-sim" id="btn-sim-safe"><i class="fa-solid fa-shield-check"></i> Simulate Safe Chat</button>
+          </div>
+        </div>
+
+        <!-- AI Result Panel -->
+
+          <!-- Quick Simulate -->
+          <div class="panel sim-panel">
+            <div class="panel-head"><h3><i class="fa-solid fa-flask"></i> Quick Simulation</h3></div>
+            <div class="sim-btns">
+              <button class="sim-btn red-sim" id="btn-sim-grm">Simulate Grooming Alert</button>
+              <button class="sim-btn green-sim" id="btn-sim-safe">Simulate Safe Chat</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ALERTS SECTION ===== -->
+    <section class="section hidden" id="sec-alerts">
+      <div class="panel logs-panel-full">
+        <div class="panel-head">
+          <h3><i class="fa-solid fa-clock-rotate-left"></i> Live Activity & Alert Feed</h3>
+          <div class="search-bar">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" id="log-search" placeholder="Search by child ID, message, behaviour...">
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Child ID</th>
+                <th>Sender</th>
+                <th>Message</th>
+                <th>Risk Level</th>
+                <th>Score</th>
+                <th>Behaviours</th>
+                <th>Action</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== REPORTS SECTION ===== -->
+    <section class="section hidden" id="sec-reports">
+      <div class="reports-grid">
+        <div class="panel">
+          <div class="panel-head"><h3><i class="fa-solid fa-file-chart-column"></i> System Report Summary</h3></div>
+          <div class="report-items">
+            <div class="report-row"><span>Total Chats Processed</span><strong id="rep-total">320</strong></div>
+            <div class="report-row"><span>Safe Conversations</span><strong class="green-text" id="rep-safe">302</strong></div>
+            <div class="report-row"><span>Suspicious / Grooming Detected</span><strong class="red-text" id="rep-sus">18</strong></div>
+            <div class="report-row"><span>Alerts Sent to Parents</span><strong class="orange-text">18</strong></div>
+            <div class="report-row"><span>AI Model Accuracy</span><strong class="teal-text">96%</strong></div>
+            <div class="report-row"><span>Model Type</span><strong>BERT + NLP Behavioral Engine</strong></div>
+            <div class="report-row"><span>Dataset Used</span><strong>PAN 2012 + Synthetic Augmentation</strong></div>
+            <div class="report-row"><span>Chrome Extension</span><strong class="green-text">Active ✔</strong></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3><i class="fa-solid fa-list-check"></i> Behaviour Detection Coverage</h3></div>
+          <div class="coverage-grid">
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Secrecy Requests</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Gift Offering / Luring</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Trust Building</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Isolation Attempts</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Inappropriate Requests</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Platform Switching</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Physical Meeting Lure</div>
+            <div class="cov-item covered"><i class="fa-solid fa-check-circle"></i> Escalation Patterns</div>
+            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Voice Analysis (Future)</div>
+            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Image Monitoring (Future)</div>
+            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Multi-Language (Future)</div>
+            <div class="cov-item future"><i class="fa-solid fa-clock"></i> Mobile App (Future)</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3><i class="fa-solid fa-database"></i> Technology Stack</h3></div>
+          <div class="tech-stack">
+            <div class="tech-item"><div class="tech-icon t1"><i class="fa-brands fa-python"></i></div><div><strong>Python</strong><small>Core Language</small></div></div>
+            <div class="tech-item"><div class="tech-icon t2"><i class="fa-solid fa-brain"></i></div><div><strong>BERT / HuggingFace</strong><small>NLP Model</small></div></div>
+            <div class="tech-item"><div class="tech-icon t3"><i class="fa-solid fa-server"></i></div><div><strong>FastAPI</strong><small>Backend API</small></div></div>
+            <div class="tech-item"><div class="tech-icon t4"><i class="fa-brands fa-chrome"></i></div><div><strong>Chrome Extension</strong><small>Browser Integration</small></div></div>
+            <div class="tech-item"><div class="tech-icon t5"><i class="fa-solid fa-database"></i></div><div><strong>SQLite</strong><small>Data Storage</small></div></div>
+            <div class="tech-item"><div class="tech-icon t6"><i class="fa-solid fa-code"></i></div><div><strong>HTML/CSS/JS</strong><small>Dashboard UI</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Alert Notification -->
+  <div class="float-alert hidden" id="float-alert">
+    <div class="fa-inner">
+      <div class="fa-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="fa-text">
+        <strong id="fa-title">⚠ HIGH RISK DETECTED</strong>
+        <p id="fa-desc">Grooming pattern identified – parent notified.</p>
+      </div>
+      <button class="fa-close" id="fa-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

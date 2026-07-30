@@ -1,0 +1,131 @@
+body {
+    width: 280px;
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #0b0f19;
+    color: #f3f4f6;
+}
+
+.popup-container {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.popup-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shield-logo {
+    font-size: 1.6rem;
+}
+
+.popup-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: #6366f1;
+}
+
+.popup-header p {
+    margin: 0;
+    font-size: 0.72rem;
+    color: #9ca3af;
+}
+
+.status-box {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    color: #6ee7b7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    background: #10b981;
+    border-radius: 50%;
+}
+
+.info-card {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.online-tag {
+    color: #818cf8;
+    font-weight: 600;
+}
+
+.dash-btn {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: #fff;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+/* In-page overlay banner styles injected into target tabs */
+#childsafe-warning-banner {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 999999;
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+    color: #ffffff;
+    padding: 14px 18px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(220, 38, 38, 0.5);
+    font-family: Arial, sans-serif;
+    animation: csSlideDown 0.3s ease;
+}
+
+.cs-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cs-icon {
+    font-size: 1.5rem;
+}
+
+.cs-details {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+}
+
+.cs-close-btn {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-left: 10px;
+}
+
+@keyframes csSlideDown {
+    from { transform: translateY(-30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}

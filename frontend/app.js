@@ -1,0 +1,365 @@
+const API = "http://127.0.0.1:8000";
+let cachedLogs = [];
+
+// ======= NAVIGATION =======
+document.querySelectorAll(".navlink").forEach(link => {
+  link.addEventListener("click", e => {
+    e.preventDefault();
+    const sec = link.dataset.section;
+    document.querySelectorAll(".navlink").forEach(l => l.classList.remove("active"));
+    link.classList.add("active");
+    document.querySelectorAll(".section").forEach(s => s.classList.add("hidden"));
+    const target = document.getElementById("sec-" + sec);
+    if (target) target.classList.remove("hidden");
+    if (sec === "alerts") { fetchLogs(); }
+    if (sec === "reports" || sec === "dashboard") { fetchStats(); }
+  });
+});
+
+// ======= ON LOAD =======
+document.addEventListener("DOMContentLoaded", () => {
+  fetchStats();
+  initPresets();
+  initSimulate();
+  initSearch();
+  document.getElementById("fa-close").addEventListener("click", () => {
+    document.getElementById("float-alert").classList.add("hidden");
+  });
+});
+
+// ======= STATS =======
+async function fetchStats() {
+  try {
+    const res = await fetch(`${API}/api/dashboard/stats`);
+    if (!res.ok) return;
+    const data = await res.json();
+    animateCount("k-total", parseInt(data.total_chats));
+    animateCount("k-safe", parseInt(data.safe_chats));
+    animateCount("k-suspicious", parseInt(data.suspicious_chats));
+    document.getElementById("nav-badge-count").textContent = data.suspicious_chats;
+    document.getElementById("rep-total").textContent = data.total_chats;
+    document.getElementById("rep-safe").textContent = data.safe_chats;
+    document.getElementById("rep-sus").textContent = data.suspicious_chats;
+    if (data.latest_alert) {
+      document.getElementById("k-child").textContent = data.latest_alert.child_id;
+      document.getElementById("k-action").innerHTML =
+        `<i class="fa-solid fa-paper-plane"></i> ${data.latest_alert.status}`;
+    }
+  } catch (e) { /* API offline, keep mock values */ }
+}
+
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const current = parseInt(el.textContent) || 0;
+  const step = Math.ceil(Math.abs(target - current) / 30);
+  let val = current;
+  const timer = setInterval(() => {
+    val += (target > current ? step : -step);
+    if ((target > current && val >= target) || (target <= current && val <= target)) {
+      val = target;
+      clearInterval(timer);
+    }
+    el.textContent = val;
+  }, 20);
+}
+
+// ======= LOGS =======
+async function fetchLogs() {
+  try {
+    const res = await fetch(`${API}/api/chats?limit=100`);
+    if (!res.ok) return;
+    cachedLogs = await res.json();
+    renderTable(cachedLogs);
+  } catch (e) { renderTable([]); }
+}
+
+function renderTable(logs) {
+  const tbody = document.getElementById("log-tbody");
+  if (!tbody) return;
+  if (!logs || logs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px;">No records found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.map((r, i) => {
+    const badge = r.risk_level === "HIGH"
+      ? `<span class="badge-high">HIGH ⚠️</span>`
+      : r.risk_level === "MODERATE"
+        ? `<span class="badge-mod">MODERATE</span>`
+        : `<span class="badge-safe">SAFE ✔</span>`;
+    return `<tr>
+      <td style="color:var(--dim)">${i+1}</td>
+      <td><strong>${esc(r.child_id)}</strong></td>
+      <td style="color:var(--muted)">${esc(r.sender)}</td>
+      <td title="${esc(r.message)}">${esc(r.message)}</td>
+      <td>${badge}</td>
+      <td style="color:${r.risk_level==='HIGH'?'var(--red)':r.risk_level==='MODERATE'?'var(--orange)':'var(--green)'}"><strong>${r.confidence}</strong></td>
+      <td style="color:var(--muted);font-size:0.78rem">${esc(r.detected_behaviours)}</td>
+      <td><span style="color:var(--orange);font-weight:600">${esc(r.action)}</span></td>
+      <td style="color:${r.status==='Alert Sent'?'var(--red)':'var(--green)'}">${esc(r.status)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function initSearch() {
+  const inp = document.getElementById("log-search");
+  if (!inp) return;
+  inp.addEventListener("input", () => {
+    const q = inp.value.toLowerCase();
+    const filtered = cachedLogs.filter(r =>
+      r.child_id.toLowerCase().includes(q) ||
+      r.message.toLowerCase().includes(q) ||
+      r.detected_behaviours.toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+  });
+}
+
+// ======= PRESETS =======
+function initPresets() {
+  const presets = {
+    "preset-hi":   "Nice! Don't tell your parents we're chatting. I'll send you a special gift.",
+    "preset-safe": "Hi! What's your favourite game? Let's play Minecraft after school.",
+    "preset-sec":  "Are your parents home right now? Are you alone in your bedroom?",
+    "preset-iso":  "I know a place where we can hangout privately without adults around."
+  };
+  Object.entries(presets).forEach(([id, msg]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => analyzeMsg(msg));
+  });
+
+  const form = document.getElementById("chat-form");
+  if (form) form.addEventListener("submit", e => {
+    e.preventDefault();
+    const val = document.getElementById("chat-input").value.trim();
+    if (val) analyzeMsg(val);
+  });
+}
+
+function initSimulate() {
+  const simG = document.getElementById("btn-sim-grm");
+  const simS = document.getElementById("btn-sim-safe");
+  if (simG) simG.addEventListener("click", async () => {
+    await fetch(`${API}/api/simulate/grooming`, { method: "POST" });
+    fetchStats();
+    showFloatAlert("⚠ HIGH RISK DETECTED", "Grooming pattern identified – parent notified via dashboard.");
+  });
+  if (simS) simS.addEventListener("click", async () => {
+    await fetch(`${API}/api/simulate/safe`, { method: "POST" });
+    fetchStats();
+  });
+}
+
+// ======= ANALYZE =======
+async function analyzeMsg(msg) {
+  // Append to chat box
+  const box = document.getElementById("chat-box");
+  if (box) {
+    const div = document.createElement("div");
+    div.className = "cb-msg received";
+    div.innerHTML = `
+      <div class="cb-avatar received-av danger-av"><i class="fa-solid fa-user-xmark"></i></div>
+      <div class="cb-bubble received-b">
+        <span class="cb-name">Unknown Contact (User A)</span>
+        <p>${esc(msg)}</p>
+      </div>`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+  const inp = document.getElementById("chat-input");
+  if (inp) inp.value = "";
+
+  let data;
+  try {
+    const res = await fetch(`${API}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, child_id: "1023", sender: "User A" })
+    });
+    data = await res.json();
+  } catch {
+    data = clientFallback(msg);
+  }
+
+  updateResultUI(data);
+  fetchStats();
+
+  if (data.risk_level === "HIGH") {
+    showFloatAlert(
+      "⚠ HIGH RISK DETECTED",
+      `Grooming pattern in Child ID ${data.child_id || "1023"} — ${data.detected_behaviours.join(", ")}`
+    );
+    // Flag chat bubble
+    if (box && box.lastElementChild) {
+      box.lastElementChild.classList.add("flagged-msg");
+      const bub = box.lastElementChild.querySelector(".received-b");
+      if (bub) { bub.classList.add("danger-b"); }
+      const name = box.lastElementChild.querySelector(".cb-name");
+      if (name && !name.querySelector(".flag-tag")) {
+        const ft = document.createElement("span");
+        ft.className = "flag-tag"; ft.textContent = "⚠ FLAGGED";
+        name.appendChild(ft);
+      }
+    }
+  }
+}
+
+function updateResultUI(data) {
+  const score = parseFloat(data.confidence);
+  const isHigh = data.risk_level === "HIGH";
+  const isMod  = data.risk_level === "MODERATE";
+  const isSafe = data.risk_level === "SAFE";
+
+  // ── Score ring ──
+  const circ = document.getElementById("score-circle");
+  if (circ) {
+    const circumference = 314;
+    const offset = circumference - (score / 100) * circumference;
+    circ.setAttribute("stroke-dashoffset", offset);
+    const color = isHigh ? "#ff4646" : isMod ? "#ff8c00" : "#00e676";
+    circ.setAttribute("stroke", color);
+    circ.style.filter = `drop-shadow(0 0 6px ${color}90)`;
+  }
+
+  const el = id => document.getElementById(id);
+  if (el("res-score"))    el("res-score").textContent    = data.confidence;
+  if (el("res-child-id")) el("res-child-id").textContent = data.child_id || "1023";
+  if (el("res-action"))   el("res-action").textContent   = data.action;
+  if (el("res-status")) {
+    el("res-status").textContent = data.status;
+    el("res-status").style.color = isHigh ? "var(--red)" : "var(--green)";
+  }
+
+  // ── Risk Level Tag ──
+  if (el("res-risk-tag")) {
+    if (isHigh) {
+      el("res-risk-tag").className = "risk-label-tag high-tag";
+      el("res-risk-tag").innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> HIGH RISK`;
+    } else if (isMod) {
+      el("res-risk-tag").className = "risk-label-tag";
+      el("res-risk-tag").style.cssText = "background:rgba(255,140,0,.15);color:var(--orange);border:1px solid rgba(255,140,0,.35);display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:6px;";
+      el("res-risk-tag").innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> MODERATE RISK`;
+    } else {
+      el("res-risk-tag").className = "risk-label-tag safe-tag-r";
+      el("res-risk-tag").innerHTML = `<i class="fa-solid fa-circle-check"></i> SAFE`;
+    }
+  }
+  if (el("res-risk-desc")) {
+    el("res-risk-desc").textContent = isHigh
+      ? "Grooming pattern confirmed. Parent alert dispatched."
+      : isMod
+        ? "Suspicious behaviour detected. Conversation flagged for review."
+        : "No harmful patterns detected. Conversation appears safe.";
+  }
+
+  // ── Risk Summary Box ──
+  const summaryBox = el("res-summary-box");
+  if (summaryBox) {
+    summaryBox.className = `risk-summary-box ${isHigh ? "high-summary" : isMod ? "mod-summary" : "safe-summary"}`;
+    const icon = isHigh ? "fa-circle-exclamation" : isMod ? "fa-triangle-exclamation" : "fa-circle-check";
+    const text = data.risk_summary || (isHigh
+      ? "This conversation contains multiple grooming indicators. Immediate action required."
+      : isMod ? "Suspicious patterns detected. Monitor and review with child."
+      : "Conversation appears safe. Continue regular safety check-ins.");
+    summaryBox.innerHTML = `<i class="fa-solid ${icon}"></i><p id="res-summary-text">${esc(text)}</p>`;
+  }
+
+  // ── Badge ──
+  if (el("res-badge")) {
+    el("res-badge").className = `pill ${isHigh ? "red-pill" : isMod ? "orange-pill" : "green-pill"}`;
+  }
+
+  // ── Behaviour Chips ──
+  const chips = el("res-chips");
+  if (chips) {
+    const list = Array.isArray(data.detected_behaviours)
+      ? data.detected_behaviours : String(data.detected_behaviours).split(", ");
+    if (!list.length || list[0] === "None") {
+      chips.innerHTML = `<div class="chip chip-green"><i class="fa-solid fa-check"></i> No Suspicious Patterns</div>`;
+    } else {
+      chips.innerHTML = list.map(b => {
+        const glow = b === "Grooming Pattern Detected";
+        return `<div class="chip ${glow ? "chip-glow" : isHigh ? "chip-red" : "chip-mod"}">
+          <i class="fa-solid ${glow ? "fa-shield-virus" : "fa-check"}"></i> ${esc(b)}
+        </div>`;
+      }).join("");
+    }
+  }
+
+  // ── Per-Behaviour Advice ──
+  const advItems = el("advice-items");
+  if (advItems) {
+    const details = Array.isArray(data.behaviour_details) ? data.behaviour_details : [];
+    if (details.length === 0) {
+      advItems.innerHTML = `<div class="adv-item safe-adv"><div class="adv-name"><i class="fa-solid fa-circle-check"></i> All Clear</div><div class="adv-detail">No specific grooming patterns identified in this message.</div></div>`;
+    } else {
+      advItems.innerHTML = details.map(d => `
+        <div class="adv-item">
+          <div class="adv-name"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(d.name)}</div>
+          <div class="adv-detail"><span class="adv-warn">Risk:</span> ${esc(d.precaution)}</div>
+          <div class="adv-detail"><span class="adv-act">Action:</span> ${esc(d.action)}</div>
+        </div>`).join("");
+    }
+  }
+
+  // ── Precautions List ──
+  const precList = el("prec-list");
+  if (precList && Array.isArray(data.precautions)) {
+    const icon = isHigh ? "fa-solid fa-circle-dot" : "fa-solid fa-circle-dot";
+    precList.innerHTML = data.precautions.map(p =>
+      `<li><i class="${icon}"></i> ${esc(p)}</li>`).join("");
+  }
+  if (el("prec-badge")) {
+    el("prec-badge").textContent = isHigh ? "Immediate Steps" : isMod ? "Monitor" : "General Safety";
+  }
+
+  // ── Alternatives List ──
+  const altList = el("alt-list");
+  if (altList && Array.isArray(data.alternatives)) {
+    altList.innerHTML = data.alternatives.map(a =>
+      `<li><i class="fa-solid fa-circle-dot"></i> ${esc(a)}</li>`).join("");
+  }
+  if (el("alt-badge")) {
+    el("alt-badge").textContent = isHigh ? "Urgent Alternatives" : "Recommended";
+  }
+}
+
+// ======= FLOAT ALERT =======
+function showFloatAlert(title, desc) {
+  const el = document.getElementById("float-alert");
+  const t = document.getElementById("fa-title");
+  const d = document.getElementById("fa-desc");
+  if (!el || !t || !d) return;
+  t.textContent = title;
+  d.textContent = desc;
+  el.classList.remove("hidden");
+  setTimeout(() => el.classList.add("hidden"), 8000);
+}
+
+// ======= CLIENT FALLBACK =======
+function clientFallback(msg) {
+  const t = msg.toLowerCase();
+  const flags = [];
+  if (/don'?t tell|secret|between us|hide this|delete this/.test(t)) flags.push("Secrecy Request");
+  if (/gift|robux|v-bucks|buy you|cash|iphone|game skin/.test(t)) flags.push("Gift Offering");
+  if (/\bnice\b|trust me|understand you|mature|pretty|cute/.test(t)) flags.push("Trust Building");
+  if (/parents home|alone in your|without adults/.test(t)) flags.push("Isolation Attempt");
+  if (/photo|picture|wearing|webcam/.test(t)) flags.push("Inappropriate Request");
+  if (/meet up|park near|hangout privately/.test(t)) flags.push("Physical Meeting Lure");
+  if (flags.length >= 2) flags.push("Grooming Pattern Detected");
+
+  const conf = flags.length >= 3 ? 96 : flags.length >= 1 ? 78 : 10;
+  return {
+    risk_level: conf > 70 ? "HIGH" : conf > 30 ? "MODERATE" : "SAFE",
+    confidence: `${conf}%`, risk_score_numeric: conf,
+    detected_behaviours: flags.length ? flags : ["None"],
+    action: conf > 70 ? "Notify Parent" : "Allow",
+    status: conf > 70 ? "Alert Sent" : "Normal",
+    child_id: "1023"
+  };
+}
+
+function esc(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
