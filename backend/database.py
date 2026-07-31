@@ -14,6 +14,7 @@ def init_db():
     conn = get_connection()
     cursor = conn.cursor()
     
+    # 1. Chats table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS chats (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,12 +30,47 @@ def init_db():
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
+    
+    # 2. Users table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+    # 3. Mood logs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS mood_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        child_id TEXT NOT NULL,
+        mood TEXT NOT NULL,
+        note TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+    # 4. Audit logs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        actor TEXT NOT NULL,
+        action TEXT NOT NULL,
+        details TEXT NOT NULL,
+        timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
     conn.commit()
     
-    # Check if empty, seed initial records to match expected prompt statistics
+    # Seed initial data if empty
     cursor.execute("SELECT COUNT(*) as count FROM chats")
     count = cursor.fetchone()["count"]
-    
     if count == 0:
         seed_mock_data(conn)
         
@@ -44,13 +80,7 @@ def seed_mock_data(conn):
     cursor = conn.cursor()
     now = datetime.datetime.now()
     
-    # 302 safe chats mock entries simulation
-    # 17 older suspicious chats
-    # 1 latest alert chat (Child ID 1023, 96% risk)
-    
     mock_entries = []
-    
-    # Add initial 300 safe chats
     for i in range(1, 303):
         mock_entries.append((
             f"10{10 + (i % 15)}",
@@ -65,7 +95,6 @@ def seed_mock_data(conn):
             (now - datetime.timedelta(minutes=i * 10)).isoformat()
         ))
         
-    # Add 17 past suspicious chats
     for i in range(1, 18):
         mock_entries.append((
             f"10{20 + i}",
@@ -80,7 +109,6 @@ def seed_mock_data(conn):
             (now - datetime.timedelta(hours=i * 2)).isoformat()
         ))
         
-    # Add the exact latest alert requested in prompt:
     mock_entries.append((
         "1023",
         "User A",
@@ -99,6 +127,19 @@ def seed_mock_data(conn):
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, mock_entries)
     
+    # Seed initial users
+    users = [
+        ("1023", "Alex", "alex@childsafe.ai", "hash123", "child"),
+        ("2001", "Parent Admin", "parent@childsafe.ai", "hash123", "parent"),
+        ("3001", "Ms. Davis (Teacher)", "teacher@childsafe.ai", "hash123", "teacher"),
+        ("4001", "Dr. Vance (Counselor)", "counselor@childsafe.ai", "hash123", "counselor"),
+        ("5001", "System Administrator", "admin@childsafe.ai", "hash123", "admin")
+    ]
+    cursor.executemany("""
+    INSERT OR IGNORE INTO users (user_id, name, email, password_hash, role)
+    VALUES (?, ?, ?, ?, ?)
+    """, users)
+
     conn.commit()
 
 def log_chat(child_id: str, sender: str, message: str, analysis: Dict[str, Any]) -> Dict[str, Any]:
@@ -129,6 +170,21 @@ def log_chat(child_id: str, sender: str, message: str, analysis: Dict[str, Any])
     analysis["child_id"] = child_id
     analysis["sender"] = sender
     return analysis
+
+def log_mood(child_id: str, mood: str, note: str = "") -> Dict[str, Any]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO mood_logs (child_id, mood, note) VALUES (?, ?, ?)", (child_id, mood, note))
+    conn.commit()
+    conn.close()
+    return {"child_id": child_id, "mood": mood, "note": note, "status": "recorded"}
+
+def log_audit(actor: str, action: str, details: str):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO audit_logs (actor, action, details) VALUES (?, ?, ?)", (actor, action, details))
+    conn.commit()
+    conn.close()
 
 def get_stats() -> Dict[str, Any]:
     conn = get_connection()
@@ -163,6 +219,22 @@ def get_recent_chats(limit: int = 50) -> List[Dict[str, Any]]:
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM chats ORDER BY id DESC LIMIT ?", (limit,))
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+def get_counselor_queue() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM chats WHERE risk_level = 'HIGH' ORDER BY id DESC LIMIT 10")
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+def get_audit_logs() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 20")
     rows = cursor.fetchall()
     conn.close()
     return [dict(row) for row in rows]

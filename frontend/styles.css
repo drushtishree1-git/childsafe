@@ -1389,6 +1389,74 @@ input:checked + .slider:before { transform: translateX(20px); }
   100% { transform: scaleY(1); }
 }
 
+/* ========== ROLE SELECTOR & MULTI-DASHBOARD STYLES ========== */
+.role-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.role-label {
+  font-size: 0.75rem;
+  color: var(--teal);
+  font-weight: 600;
+}
+#role-select {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--font-b);
+  font-size: 0.8rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+#role-select option {
+  background: #0b1528;
+  color: var(--text);
+}
+
+.child-banner { background: linear-gradient(120deg, rgba(139,92,246,0.2) 0%, rgba(6,13,31,0.9) 100%); }
+.teacher-banner { background: linear-gradient(120deg, rgba(0,230,118,0.15) 0%, rgba(6,13,31,0.9) 100%); }
+.counselor-banner { background: linear-gradient(120deg, rgba(255,140,0,0.15) 0%, rgba(6,13,31,0.9) 100%); }
+.admin-banner { background: linear-gradient(120deg, rgba(255,70,70,0.15) 0%, rgba(6,13,31,0.9) 100%); }
+
+.mood-selector {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mood-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.mood-btn:hover {
+  background: rgba(0, 229, 255, 0.12);
+  border-color: var(--teal);
+}
+#child-journal-input {
+  width: 100%;
+  background: rgba(4, 10, 22, 0.8);
+  border: 1px solid var(--border2);
+  padding: 10px 14px;
+  border-radius: var(--r1);
+  color: var(--text);
+  font-family: var(--font-b);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+
 
 
 

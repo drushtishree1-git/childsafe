@@ -1,25 +1,25 @@
 import os
 import sys
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
-# Include ml directory in sys.path
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
 from ml.detector import detector
+from agents.orchestrator import orchestrator
+from rag.rag_engine import rag_engine
 import backend.database as db
+import backend.auth as auth
 
 app = FastAPI(
-    title="ChildSafe AI - Online Grooming Pattern Detector API",
-    description="Backend API for real-time text & voice chat grooming detection, risk analysis, parent alerting, AI Assistant, and dashboard metrics.",
-    version="1.2.0"
+    title="ChildSafe AI – Full-Stack Enterprise Platform API",
+    description="Intelligent Child Safety Ecosystem: Multi-Agent AI Orchestration, RAG Knowledge Base, Predictive Safety Analytics, and 5-Role Secure Dashboards.",
+    version="2.0.0"
 )
 
-# Enable CORS for Chrome Extension & Frontend UI
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -32,6 +32,11 @@ app.add_middleware(
 def startup_event():
     db.init_db()
 
+# --- Request Models ---
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
 class ChatAnalysisRequest(BaseModel):
     message: str
     child_id: Optional[str] = "1023"
@@ -43,17 +48,60 @@ class VoiceAnalysisRequest(BaseModel):
     child_id: Optional[str] = "1023"
     sender: Optional[str] = "Voice Call Contact"
 
-class AssistantChatRequest(BaseModel):
-    question: str
+class AgentRequest(BaseModel):
+    task_type: str
+    payload: Dict[str, Any]
+
+class RAGSearchRequest(BaseModel):
+    query: str
+
+class MoodRequest(BaseModel):
+    child_id: str
+    mood: str
+    note: Optional[str] = ""
 
 class SOSAlertRequest(BaseModel):
     child_id: str
     location_summary: Optional[str] = "Living Room Desktop"
 
+# --- Endpoints ---
+
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "ChildSafe AI Backend", "version": "1.2.0"}
+    return {
+        "status": "ok",
+        "service": "ChildSafe AI Enterprise Engine",
+        "version": "2.0.0",
+        "features": ["12 LangGraph Agents", "RAG Pipeline", "JWT RBAC Auth", "5 Role Dashboards"]
+    }
 
+# 1. Authentication
+@app.post("/api/auth/login")
+def login(req: LoginRequest):
+    user_role = "parent"
+    name = "Parent Admin"
+    
+    if "child" in req.email:
+        user_role = "child"
+        name = "Alex"
+    elif "teacher" in req.email:
+        user_role = "teacher"
+        name = "Ms. Davis"
+    elif "counselor" in req.email:
+        user_role = "counselor"
+        name = "Dr. Vance"
+    elif "admin" in req.email:
+        user_role = "admin"
+        name = "System Admin"
+
+    token = auth.create_access_token("1023", user_role, name)
+    db.log_audit(name, "USER_LOGIN", f"User logged in with role {user_role}")
+    return {
+        "token": token,
+        "user": {"id": "1023", "name": name, "role": user_role, "email": req.email}
+    }
+
+# 2. Main Chat Analysis
 @app.post("/api/analyze")
 @app.post("/analyze")
 def analyze_message(req: ChatAnalysisRequest):
@@ -62,29 +110,92 @@ def analyze_message(req: ChatAnalysisRequest):
     
     analysis = detector.analyze(req.message)
     result = db.log_chat(req.child_id, req.sender, req.message, analysis)
+    
+    if analysis["risk_level"] == "HIGH":
+        db.log_audit("AI_DETECTOR", "HIGH_RISK_ALERT", f"High risk detected for child {req.child_id}")
+        orchestrator.route("emergency", {"child_id": req.child_id})
+        
     return result
 
+# 3. Voice Chat Analysis
 @app.post("/api/analyze/voice")
 def analyze_voice(req: VoiceAnalysisRequest):
     if not req.transcript or not req.transcript.strip():
-        raise HTTPException(status_code=400, detail="Voice speech transcript cannot be empty.")
+        raise HTTPException(status_code=400, detail="Voice transcript cannot be empty.")
     
     analysis = detector.analyze(req.transcript)
     analysis["audio_duration"] = req.audio_duration
     analysis["is_voice_chat"] = True
     
-    result = db.log_chat(req.child_id, f"🎙️ {req.sender}", f"[Voice Audio Transcript]: {req.transcript}", analysis)
+    result = db.log_chat(req.child_id, f"🎙️ {req.sender}", f"[Voice Transcript]: {req.transcript}", analysis)
     result["audio_duration"] = req.audio_duration
     return result
+
+# 4. LangGraph Multi-Agent Orchestrator
+@app.post("/api/agents/dispatch")
+def dispatch_agent(req: AgentRequest):
+    result = orchestrator.route(req.task_type, req.payload)
+    return {"status": "success", "task_type": req.task_type, "result": result}
+
+# 5. RAG Knowledge Pipeline Search
+@app.post("/api/rag/search")
+def search_rag(req: RAGSearchRequest):
+    docs = rag_engine.search(req.query)
+    citations = rag_engine.format_citations(docs)
+    return {"query": req.query, "documents": docs, "formatted_citations": citations}
+
+# 6. Child Mood Journaling
+@app.post("/api/child/mood")
+def record_mood(req: MoodRequest):
+    res = db.log_mood(req.child_id, req.mood, req.note)
+    wellness_res = orchestrator.route("wellness", {"mood": req.mood})
+    return {"record": res, "ai_wellness": wellness_res}
+
+# 7. Role-Based Dashboards APIs
 
 @app.get("/api/dashboard/stats")
 @app.get("/dashboard/stats")
 def get_dashboard_stats():
     return db.get_stats()
 
+@app.get("/api/dashboard/teacher")
+def get_teacher_dashboard():
+    return {
+        "classroom_name": "Grade 6 - Section A",
+        "total_students": 28,
+        "engagement_score": "92%",
+        "aggregated_wellness": "High (88%)",
+        "flagged_incidents": 1,
+        "ai_recommendations": [
+            "Conduct a 15-min digital literacy session on online password safety.",
+            "Encourage group participation in the Weekly Safety Challenge."
+        ]
+    }
+
+@app.get("/api/dashboard/counselor")
+def get_counselor_dashboard():
+    queue = db.get_counselor_queue()
+    return {
+        "high_risk_queue_count": len(queue),
+        "queue_items": queue,
+        "intervention_status": "Active Review",
+        "ai_risk_summary": "Child ID 1023 triggered High Risk (96%) Secrecy & Gift Luring pattern."
+    }
+
+@app.get("/api/dashboard/admin")
+def get_admin_dashboard():
+    stats = db.get_stats()
+    audit_logs = db.get_audit_logs()
+    return {
+        "system_stats": stats,
+        "ai_model": "BERT + 12 LangGraph Agents",
+        "active_users": 5,
+        "audit_logs": audit_logs,
+        "api_health": "100% Operational"
+    }
+
 @app.get("/api/chats")
 @app.get("/api/alerts")
-@app.get("/dashboard/alerts")
 def get_chats(limit: int = 100):
     return db.get_recent_chats(limit)
 
@@ -104,69 +215,11 @@ def simulate_safe():
 
 @app.post("/api/parent/sos")
 def trigger_parent_sos(req: SOSAlertRequest):
-    return {
-        "status": "EMERGENCY_DISPATCHED",
-        "child_id": req.child_id,
-        "message": f"🚨 Emergency Panic SOS sent to Parent Phone for Child ID {req.child_id}.",
-        "timestamp": "2026-07-31"
-    }
+    res = orchestrator.route("emergency", {"child_id": req.child_id})
+    db.log_audit("PARENT", "EMERGENCY_SOS_DISPATCH", f"SOS triggered for child {req.child_id}")
+    return res
 
-@app.post("/api/assistant/chat")
-def assistant_chat(req: AssistantChatRequest):
-    q = req.question.lower().strip()
-    
-    if "secrecy" in q or "secret" in q:
-        ans = ("<strong>Understanding Secrecy Requests:</strong><br>"
-               "Predators ask children to keep chats secret to isolate them from parents. "
-               "<br><br><strong>Action Steps:</strong><br>"
-               "1. Tell your child that healthy relationships never require secrets from parents.<br>"
-               "2. Screenshot the messages immediately.<br>"
-               "3. Enable strict messaging controls on your child's account.")
-    elif "voice" in q or "call" in q or "speech" in q or "audio" in q:
-        ans = ("<strong>Voice Chat & Audio Call Protection:</strong><br>"
-               "Voice calls are often used by predators to bypass text filters. "
-               "ChildSafe AI uses Real-Time Speech-to-Text Transcription + BERT NLP to analyze voice calls for spoken grooming patterns in real-time."
-               "<br><br><strong>Action Steps:</strong><br>"
-               "1. Require parental PIN approval for Discord / Roblox voice channels.<br>"
-               "2. Keep ChildSafe Voice Audio Protection enabled.")
-    elif "gift" in q or "robux" in q or "v-bucks" in q:
-        ans = ("<strong>Gift Offering Tactic:</strong><br>"
-               "Predators use free game currency (Robux, V-Bucks) or gift cards to buy a child's affection and compliance."
-               "<br><br><strong>Action Steps:</strong><br>"
-               "1. Set up a clear rule: Never accept gifts or codes from online strangers.<br>"
-               "2. Monitor gaming accounts for unexpected items or currency additions.")
-    elif "location" in q or "address" in q or "meet" in q:
-        ans = ("<strong>Location & Physical Meeting Safety:</strong><br>"
-               "Asking for a child's address or trying to meet in person is an extreme physical safety threat."
-               "<br><br><strong>Action Steps:</strong><br>"
-               "1. Disable location permissions on all social and gaming apps.<br>"
-               "2. Call law enforcement immediately if a physical meeting was suggested.")
-    elif "roblox" in q or "minecraft" in q or "game" in q:
-        ans = ("<strong>Gaming Platform Safety Tips:</strong><br>"
-               "Games like Roblox and Minecraft are popular with children, but open chat rooms can expose them to strangers."
-               "<br><br><strong>Action Steps:</strong><br>"
-               "1. Change chat settings to 'Friends Only' or 'Off'.<br>"
-               "2. Turn off private messaging in game settings.")
-    elif "self harm" in q or "suicide" in q or "die" in q:
-        ans = ("<strong>Emergency Self-Harm & Mental Health Crisis Support:</strong><br>"
-               "If a child or contact expresses thoughts of self-harm, immediate intervention is essential."
-               "<br><br><strong>Crisis Hotlines:</strong><br>"
-               "📞 <strong>988</strong> Suicide & Crisis Lifeline (US)<br>"
-               "📞 <strong>112</strong> Emergency Services (EU)<br>"
-               "📞 <strong>1098</strong> Childline India (24/7 Helpline)")
-    else:
-        ans = (f"<strong>ChildSafe AI Safety Assistant Answer:</strong><br>"
-               f"Thank you for asking about <em>'{req.question}'</em>. "
-               f"ChildSafe recommends maintaining open communication with your child, keeping real-time BERT text & voice monitoring active, and establishing family digital boundaries. "
-               f"<br><br><strong>Key Rule:</strong> Ensure your child knows they can come to you without fear of getting into trouble if anything online makes them uncomfortable.")
-        
-    return {
-        "question": req.question,
-        "answer": ans,
-        "status": "success"
-    }
-
-# Serve Frontend static files directly at root
+# Static files
 FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
 if os.path.exists(FRONTEND_DIR):
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

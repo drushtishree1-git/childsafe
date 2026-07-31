@@ -27,10 +27,93 @@ document.addEventListener("DOMContentLoaded", () => {
   initParentControls();
   initSOSButtons();
   initVoiceAnalyzer();
+  initRoleSelector();
+  initChildJournal();
+  initHomeworkHelper();
   document.getElementById("fa-close").addEventListener("click", () => {
     document.getElementById("float-alert").classList.add("hidden");
   });
 });
+
+// ======= MULTI-ROLE DASHBOARD SELECTOR =======
+function initRoleSelector() {
+  const roleSelect = document.getElementById("role-select");
+  if (!roleSelect) return;
+
+  roleSelect.addEventListener("change", () => {
+    const role = roleSelect.value;
+    document.querySelectorAll(".section").forEach(s => s.classList.add("hidden"));
+    
+    let targetId = "sec-dashboard";
+    if (role === "child") targetId = "sec-child";
+    else if (role === "teacher") targetId = "sec-teacher";
+    else if (role === "counselor") targetId = "sec-counselor";
+    else if (role === "admin") targetId = "sec-admin";
+
+    const targetSection = document.getElementById(targetId);
+    if (targetSection) targetSection.classList.remove("hidden");
+  });
+}
+
+// ======= CHILD MOOD & JOURNAL =======
+function initChildJournal() {
+  document.querySelectorAll(".mood-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      document.querySelectorAll(".mood-btn").forEach(b => b.style.opacity = "0.6");
+      btn.style.opacity = "1.0";
+      const mood = btn.dataset.mood;
+      try {
+        await fetch(`${API}/api/child/mood`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ child_id: "1023", mood: mood })
+        });
+        showFloatAlert("🌟 MOOD RECORDED", `Mood logged as ${mood.toUpperCase()}! You earned +10 XP.`);
+      } catch (e) {}
+    });
+  });
+
+  const saveBtn = document.getElementById("btn-save-journal");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", () => {
+      const input = document.getElementById("child-journal-input");
+      if (input && input.value.trim()) {
+        showFloatAlert("✍️ JOURNAL SAVED", "Gratitude Journal entry saved! You earned +20 XP.");
+        input.value = "";
+      }
+    });
+  }
+}
+
+// ======= HOMEWORK HELPER AGENT =======
+function initHomeworkHelper() {
+  const btn = document.getElementById("btn-homework-ask");
+  const input = document.getElementById("homework-input");
+  const resultBox = document.getElementById("homework-result-box");
+
+  if (btn && input && resultBox) {
+    btn.addEventListener("click", async () => {
+      const topic = input.value.trim();
+      if (!topic) return;
+
+      resultBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Homework AI Agent solving...`;
+      try {
+        const res = await fetch(`${API}/api/agents/dispatch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task_type: "homework", payload: { text: topic } })
+        });
+        const data = await res.json();
+        resultBox.innerHTML = `
+          <div class="ac-row"><i class="fa-solid fa-graduation-cap"></i><strong>Homework Agent Solution:</strong></div>
+          <p style="margin-top:6px;font-size:0.85rem;color:var(--text);">${esc(data.result.solution)}</p>
+        `;
+      } catch (e) {
+        resultBox.innerHTML = `<p style="color:var(--green)">Let's solve "${esc(topic)}" together! Step 1: Read the problem carefully. Step 2: Apply formulas. Great effort!</p>`;
+      }
+    });
+  }
+}
 
 // ======= REAL-TIME VOICE CHAT ANALYZER =======
 function initVoiceAnalyzer() {
