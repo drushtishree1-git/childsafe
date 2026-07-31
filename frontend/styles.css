@@ -1271,5 +1271,124 @@ input:checked + .slider:before { transform: translateX(20px); }
   .controls-grid { grid-template-columns: 1fr; }
 }
 
+/* ========== VOICE CHAT & AUDIO ANALYSIS WIDGET ========== */
+.voice-analyzer-box {
+  background: rgba(4, 10, 22, 0.7);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 14px 16px;
+  margin-top: 14px;
+}
+
+.voice-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+}
+.voice-box-head strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.voice-box-head strong i { color: var(--teal); }
+
+.voice-controls-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.voice-record-btn {
+  background: linear-gradient(135deg, var(--teal2), var(--teal));
+  color: var(--bg);
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-family: var(--font-b);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+.voice-record-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 229, 255, 0.35);
+}
+.voice-record-btn.recording {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+  animation: badgePulse 1.5s infinite;
+}
+
+.voice-preset-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.voice-preset-btn.red-voice { border-color: rgba(255, 70, 70, 0.4); color: #ff9999; }
+.voice-preset-btn.red-voice:hover { background: rgba(255, 70, 70, 0.15); }
+.voice-preset-btn.green-voice { border-color: rgba(0, 230, 118, 0.4); color: #99ffd6; }
+.voice-preset-btn.green-voice:hover { background: rgba(0, 230, 118, 0.15); }
+
+/* Audio Waveform Animation */
+.voice-wave-container {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(0, 229, 255, 0.06);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  border-radius: var(--r1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--teal);
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: dotPulse 1s infinite;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.wave-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 18px;
+}
+.wb {
+  width: 3px;
+  background: var(--teal);
+  border-radius: 2px;
+  animation: waveAnim 1s ease-in-out infinite alternate;
+}
+.w1 { height: 60%; animation-delay: 0.1s; }
+.w2 { height: 100%; animation-delay: 0.3s; }
+.w3 { height: 40%; animation-delay: 0.2s; }
+.w4 { height: 80%; animation-delay: 0.4s; }
+.w5 { height: 50%; animation-delay: 0.15s; }
+
+@keyframes waveAnim {
+  0% { transform: scaleY(0.3); }
+  100% { transform: scaleY(1); }
+}
+
+
 
 

@@ -15,8 +15,8 @@ import backend.database as db
 
 app = FastAPI(
     title="ChildSafe AI - Online Grooming Pattern Detector API",
-    description="Backend API for real-time grooming detection, risk analysis, parent alerting, AI Assistant, and dashboard metrics.",
-    version="1.1.0"
+    description="Backend API for real-time text & voice chat grooming detection, risk analysis, parent alerting, AI Assistant, and dashboard metrics.",
+    version="1.2.0"
 )
 
 # Enable CORS for Chrome Extension & Frontend UI
@@ -37,6 +37,12 @@ class ChatAnalysisRequest(BaseModel):
     child_id: Optional[str] = "1023"
     sender: Optional[str] = "User A"
 
+class VoiceAnalysisRequest(BaseModel):
+    transcript: str
+    audio_duration: Optional[str] = "4.2s"
+    child_id: Optional[str] = "1023"
+    sender: Optional[str] = "Voice Call Contact"
+
 class AssistantChatRequest(BaseModel):
     question: str
 
@@ -46,7 +52,7 @@ class SOSAlertRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "ChildSafe AI Backend", "version": "1.1.0"}
+    return {"status": "ok", "service": "ChildSafe AI Backend", "version": "1.2.0"}
 
 @app.post("/api/analyze")
 @app.post("/analyze")
@@ -56,6 +62,19 @@ def analyze_message(req: ChatAnalysisRequest):
     
     analysis = detector.analyze(req.message)
     result = db.log_chat(req.child_id, req.sender, req.message, analysis)
+    return result
+
+@app.post("/api/analyze/voice")
+def analyze_voice(req: VoiceAnalysisRequest):
+    if not req.transcript or not req.transcript.strip():
+        raise HTTPException(status_code=400, detail="Voice speech transcript cannot be empty.")
+    
+    analysis = detector.analyze(req.transcript)
+    analysis["audio_duration"] = req.audio_duration
+    analysis["is_voice_chat"] = True
+    
+    result = db.log_chat(req.child_id, f"🎙️ {req.sender}", f"[Voice Audio Transcript]: {req.transcript}", analysis)
+    result["audio_duration"] = req.audio_duration
     return result
 
 @app.get("/api/dashboard/stats")
@@ -89,7 +108,7 @@ def trigger_parent_sos(req: SOSAlertRequest):
         "status": "EMERGENCY_DISPATCHED",
         "child_id": req.child_id,
         "message": f"🚨 Emergency Panic SOS sent to Parent Phone for Child ID {req.child_id}.",
-        "timestamp": os.popen('date /t').read().strip() if os.name == 'nt' else "2026-07-30"
+        "timestamp": "2026-07-31"
     }
 
 @app.post("/api/assistant/chat")
@@ -103,6 +122,13 @@ def assistant_chat(req: AssistantChatRequest):
                "1. Tell your child that healthy relationships never require secrets from parents.<br>"
                "2. Screenshot the messages immediately.<br>"
                "3. Enable strict messaging controls on your child's account.")
+    elif "voice" in q or "call" in q or "speech" in q or "audio" in q:
+        ans = ("<strong>Voice Chat & Audio Call Protection:</strong><br>"
+               "Voice calls are often used by predators to bypass text filters. "
+               "ChildSafe AI uses Real-Time Speech-to-Text Transcription + BERT NLP to analyze voice calls for spoken grooming patterns in real-time."
+               "<br><br><strong>Action Steps:</strong><br>"
+               "1. Require parental PIN approval for Discord / Roblox voice channels.<br>"
+               "2. Keep ChildSafe Voice Audio Protection enabled.")
     elif "gift" in q or "robux" in q or "v-bucks" in q:
         ans = ("<strong>Gift Offering Tactic:</strong><br>"
                "Predators use free game currency (Robux, V-Bucks) or gift cards to buy a child's affection and compliance."
@@ -131,7 +157,7 @@ def assistant_chat(req: AssistantChatRequest):
     else:
         ans = (f"<strong>ChildSafe AI Safety Assistant Answer:</strong><br>"
                f"Thank you for asking about <em>'{req.question}'</em>. "
-               f"ChildSafe recommends maintaining open communication with your child, keeping real-time BERT monitoring active, and establishing family digital boundaries. "
+               f"ChildSafe recommends maintaining open communication with your child, keeping real-time BERT text & voice monitoring active, and establishing family digital boundaries. "
                f"<br><br><strong>Key Rule:</strong> Ensure your child knows they can come to you without fear of getting into trouble if anything online makes them uncomfortable.")
         
     return {

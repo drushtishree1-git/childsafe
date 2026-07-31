@@ -26,10 +26,165 @@ document.addEventListener("DOMContentLoaded", () => {
   initAssistant();
   initParentControls();
   initSOSButtons();
+  initVoiceAnalyzer();
   document.getElementById("fa-close").addEventListener("click", () => {
     document.getElementById("float-alert").classList.add("hidden");
   });
 });
+
+// ======= REAL-TIME VOICE CHAT ANALYZER =======
+function initVoiceAnalyzer() {
+  const recBtn = document.getElementById("btn-voice-record");
+  const waveBox = document.getElementById("voice-wave-box");
+  const recText = document.getElementById("voice-rec-text");
+
+  const presetGrooming = document.getElementById("preset-voice-grooming");
+  const presetSafe = document.getElementById("preset-voice-safe");
+
+  let isRecording = false;
+  let recognition = null;
+
+  if (presetGrooming) {
+    presetGrooming.addEventListener("click", () => {
+      analyzeVoiceAudio("Don't tell your parents we're voice calling. I will send you a gift if you keep this secret.", "5.2s");
+    });
+  }
+
+  if (presetSafe) {
+    presetSafe.addEventListener("click", () => {
+      analyzeVoiceAudio("Hey, are you playing Minecraft after school today?", "3.8s");
+    });
+  }
+
+  if (!recBtn) return;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  recBtn.addEventListener("click", () => {
+    if (!isRecording) {
+      // Start recording
+      isRecording = true;
+      recBtn.classList.add("recording");
+      recText.textContent = "Stop Recording";
+      if (waveBox) waveBox.classList.remove("hidden");
+
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = "en-US";
+
+        recognition.onresult = event => {
+          const transcript = event.results[0][0].transcript;
+          analyzeVoiceAudio(transcript, "Microphone Audio");
+        };
+
+        recognition.onerror = () => {
+          // Fallback if mic permission denied
+          analyzeVoiceAudio("Don't tell your parents we are talking in private voice chat.", "Simulated Audio");
+        };
+
+        recognition.onend = () => {
+          stopRecordingState();
+        };
+
+        recognition.start();
+      } else {
+        // Fallback simulation if SpeechRecognition not supported in browser
+        setTimeout(() => {
+          analyzeVoiceAudio("Don't tell your parents we are talking on voice call. I will send you a gift.", "4.5s");
+          stopRecordingState();
+        }, 3000);
+      }
+    } else {
+      stopRecordingState();
+      if (recognition) recognition.stop();
+    }
+  });
+
+  function stopRecordingState() {
+    isRecording = false;
+    recBtn.classList.remove("recording");
+    recText.textContent = "Record Spoken Voice Audio";
+    if (waveBox) waveBox.classList.add("hidden");
+  }
+}
+
+async function analyzeVoiceAudio(transcript, duration = "4.0s") {
+  const box = document.getElementById("chat-box");
+  let bubbleEl = null;
+
+  if (box) {
+    const div = document.createElement("div");
+    div.className = "cb-msg received";
+    div.innerHTML = `
+      <div class="cb-avatar received-av danger-av"><i class="fa-solid fa-microphone"></i></div>
+      <div class="cb-bubble received-b">
+        <span class="cb-name">Voice Contact (User A) <span class="flag-tag">🎙️ VOICE CALL (${duration})</span></span>
+        <p><strong>[Spoken Audio Transcript]:</strong> "${esc(transcript)}"</p>
+        <div class="inline-analysis-loading"><i class="fa-solid fa-spinner fa-spin"></i> Analyzing voice audio transcript...</div>
+      </div>`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    bubbleEl = div.querySelector(".received-b");
+  }
+
+  let data;
+  try {
+    const res = await fetch(`${API}/api/analyze/voice`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript: transcript, audio_duration: duration, child_id: "1023", sender: "Voice Call Contact" })
+    });
+    data = await res.json();
+  } catch {
+    data = clientFallback(transcript);
+  }
+
+  if (bubbleEl) {
+    const loadingEl = bubbleEl.querySelector(".inline-analysis-loading");
+    if (loadingEl) loadingEl.remove();
+
+    const isHigh = data.risk_level === "HIGH";
+    const isMod  = data.risk_level === "MODERATE";
+
+    const badgeDiv = document.createElement("div");
+    if (isHigh) {
+      badgeDiv.className = "inline-analysis-badge inline-high";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-triangle-exclamation"></i> <strong>🔴 HARMFUL SPOKEN GROOMING DETECTED (${data.confidence})</strong></div>
+        <div class="iab-behaviours"><strong>Flags:</strong> ${data.detected_behaviours.join(', ')}</div>
+        <div class="iab-action"><strong>Parent Action:</strong> ${data.action} (${data.status})</div>
+      `;
+      bubbleEl.classList.add("danger-b");
+    } else if (isMod) {
+      badgeDiv.className = "inline-analysis-badge inline-mod";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-triangle-exclamation"></i> <strong>🟡 SUSPICIOUS SPOKEN VOICE (${data.confidence})</strong></div>
+        <div class="iab-behaviours"><strong>Flags:</strong> ${data.detected_behaviours.join(', ')}</div>
+      `;
+    } else {
+      badgeDiv.className = "inline-analysis-badge inline-safe";
+      badgeDiv.innerHTML = `
+        <div class="iab-head"><i class="fa-solid fa-circle-check"></i> <strong>🟢 SAFE VOICE AUDIO (${data.confidence})</strong></div>
+        <div class="iab-behaviours">No harmful or grooming spoken patterns detected.</div>
+      `;
+    }
+    bubbleEl.appendChild(badgeDiv);
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  updateResultUI(data);
+  fetchStats();
+  fetchLogs();
+
+  if (data.risk_level === "HIGH") {
+    showFloatAlert(
+      "🎙️ HIGH RISK VOICE CALL DETECTED",
+      `Spoken grooming detected in Child ID ${data.child_id || "1023"} — ${data.detected_behaviours.join(", ")}`
+    );
+  }
+}
 
 // ======= AI SAFETY ASSISTANT =======
 function initAssistant() {

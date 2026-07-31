@@ -294,9 +294,35 @@
           <form class="chat-form" id="chat-form">
             <input type="text" id="chat-input" placeholder="Type a message to analyze in real-time..." required />
             <button type="submit" class="analyze-btn" id="btn-analyze">
-              <i class="fa-solid fa-wand-sparkles"></i> Analyze
+              <i class="fa-solid fa-wand-sparkles"></i> Analyze Text
             </button>
           </form>
+
+          <!-- Real-Time Voice Chat Analysis Widget -->
+          <div class="voice-analyzer-box">
+            <div class="voice-box-head">
+              <strong><i class="fa-solid fa-microphone"></i> Real-Time Voice Chat & Audio Call Shield</strong>
+              <span class="pill teal-pill">Speech-To-Text AI</span>
+            </div>
+            <div class="voice-controls-row">
+              <button class="voice-record-btn" id="btn-voice-record">
+                <i class="fa-solid fa-microphone"></i> <span id="voice-rec-text">Record Spoken Voice Audio</span>
+              </button>
+              <button class="voice-preset-btn red-voice" id="preset-voice-grooming">
+                🎙️ Spoken Grooming Voice Call
+              </button>
+              <button class="voice-preset-btn green-voice" id="preset-voice-safe">
+                🎙️ Safe Voice Call
+              </button>
+            </div>
+            <div class="voice-wave-container hidden" id="voice-wave-box">
+              <span class="rec-dot"></span> <span>Listening to microphone audio...</span>
+              <div class="wave-bars">
+                <div class="wb w1"></div><div class="wb w2"></div><div class="wb w3"></div><div class="wb w4"></div><div class="wb w5"></div>
+              </div>
+            </div>
+          </div>
+
           <!-- Simulate buttons inside chat panel -->
           <div class="sim-btns" style="margin-top:10px;">
             <button class="sim-btn red-sim" id="btn-sim-grm"><i class="fa-solid fa-triangle-exclamation"></i> Simulate Grooming Alert</button>
